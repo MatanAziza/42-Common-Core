@@ -1,3 +1,92 @@
+use protocol::response::create_response;
+use std::io::{BufReader, prelude::*};
+use std::net::{TcpListener, TcpStream};
+
+fn handle_client(mut stream: TcpStream, address: &str) {
+    // PREMIERE SOLUTION ---------------------------------------------
+    // let mut buffer = [0; 1024];
+    // stream.read(&mut buffer).expect("Failed to read from client!");
+
+    // let request = String::from_utf8_lossy(&buffer[..]);
+    // println!("Received request: {}", request);
+    // let response = "Hello, Client!".as_bytes();
+    // stream.write(response).expect("Failed to write response!");
+
+    // DEUXIEME SOLUTION --------------------------------------------
+    // if let Err(e) = stream.write_all(b"Hello, Client!\n") {
+    //			  println!("Failed to send message to client {} : {}", address, e);
+    //			  return;
+    //		  }
+
+    let mut buf = BufReader::new(stream.try_clone().unwrap());
+    let mut msg = String::new();
+
+    loop {
+        msg.clear();
+
+        match buf.read_line(&mut msg) {
+            Ok(0) => {
+                println!("Client disconnected {}", address);
+                return;
+            }
+            Ok(_) => {
+                print!("{msg}");
+                let answer = match create_response(msg.clone()) {
+                    Ok(response) => response,
+                    Err(_error) => {
+                        println!("Server error");
+                        // ici on peut envoyer le log d’erreur
+                        // ici on peut envoyer le log de deconnexion du client
+                        return; // arret de la connexion car probleme de server
+                    }
+                };
+
+                println!("message from {} : {}", address, answer);
+
+                let answer = format!("{}\n", answer);
+
+                if let Err(e) = stream.write_all(answer.as_bytes()) {
+                    println!("Failed to send message to client {} : {}", address, e);
+                    return;
+                }
+            }
+            Err(e) => {
+                eprintln!("Failed reading for the client {} : {}", address, e);
+                return;
+            }
+        }
+    }
+
+    // let response = "Goodbye, Client!".as_bytes();
+    // stream.write(response).expect("Failed to write response!");
+}
+
 fn main() {
-    println!("Hello, world!");
+    let listener = TcpListener::bind("127.0.0.1:8080").expect("Failed to bind to adress");
+    let mut handles = Vec::new();
+
+    println!("Server listening on 127.0.0.1:8080");
+    for stream in listener.incoming() {
+        match stream {
+            Ok(stream) => {
+                let address = match stream.peer_addr() {
+                    // adresse IP + port et pour avoir que l’adresse ip : il suffit d’utiliser ip() sur peer_addr()
+                    Ok(addr) => format!("[adress : {}]", addr),
+                    Err(_) => "unknown".to_owned(),
+                };
+
+                println!("New client {}", address);
+                handles.push(std::thread::spawn(move || handle_client(stream, &address)));
+            }
+            Err(e) => {
+                eprintln!("Failed to establish connection: {}", e);
+            }
+        }
+        println!("Waiting for another client...");
+    }
+
+    for h in handles {
+        h.join().expect("Failed ‘join’");
+    }
+    // Gerer exit proprement avec une recuperation de input user!
 }
