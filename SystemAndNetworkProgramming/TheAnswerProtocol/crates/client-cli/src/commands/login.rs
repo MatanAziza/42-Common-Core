@@ -22,7 +22,6 @@ pub fn login(stream: &mut TcpStream) -> Result<String, String> {
             println!("ERROR: You can't use an empty username!");
             continue;
         }
-        // let result = "OK connected";
         if stream
             .write_all(format!("CONNECT {name}\r\n").as_bytes())
             .is_err()

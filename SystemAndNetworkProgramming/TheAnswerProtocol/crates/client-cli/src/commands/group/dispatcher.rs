@@ -1,5 +1,5 @@
 use crate::user_input::user_input;
-use crate::{group_create, group_invite};
+use crate::*;
 use std::net::TcpStream;
 
 pub fn dispatcher(stream: &mut TcpStream) -> Result<String, String> {
@@ -10,6 +10,8 @@ pub fn dispatcher(stream: &mut TcpStream) -> Result<String, String> {
         match group_type.as_str() {
             "create" => return group_create(stream),
             "invite" => return group_invite(stream),
+            "join" => return group_join(stream),
+            "leave" => return group_leave(stream),
             _ => {
                 println!("Wrong command. Try again!");
                 continue;

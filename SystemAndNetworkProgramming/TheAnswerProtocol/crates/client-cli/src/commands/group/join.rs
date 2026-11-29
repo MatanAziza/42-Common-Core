@@ -1,0 +1,35 @@
+use crate::{read_server::read_server, user_input::user_input};
+use std::io::Write;
+use std::net::TcpStream;
+
+pub fn group_join(stream: &mut TcpStream) -> Result<String, String> {
+    let mut group_name = String::new();
+    let mut check = String::new();
+    loop {
+        println!("Which group do jou want to join?");
+        user_input(&mut group_name);
+        print!("Are you sure ? [y/n] ");
+        user_input(&mut check);
+        match check.to_lowercase().as_str() {
+            "y" | "yes" | "" => break,
+            "n" | "no" => return Ok("".to_string()),
+            _ => continue,
+        }
+    }
+    if stream
+        .write_all(format!("GROUP JOIN {group_name}\n").as_bytes())
+        .is_err()
+    {
+        return Err("Lost connection with the server".to_string());
+    }
+    let result: String = read_server(stream)?;
+    if result.is_empty() {
+        return Err("Lost connection with the server".to_string());
+    }
+    if result.starts_with("ERR 403") {
+        return Ok("ERROR: You can't join this group, it doesn't exist!".to_string());
+    } else if result.starts_with("ERR 402") {
+        return Ok("ERROR: You can't join this group, you already are in it!".to_string());
+    }
+    Ok(format!("You joined '{group_name}'!").to_string())
+}

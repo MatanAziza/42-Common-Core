@@ -2,7 +2,7 @@ mod commands;
 mod read_server;
 mod user_input;
 use crate::commands::*;
-use std::io::{Write, stdin, stdout};
+// use std::io::{Write, stdin, stdout};
 use std::net::TcpStream;
 use std::process::exit;
 
@@ -58,13 +58,11 @@ fn connect() -> Option<std::net::TcpStream> {
 }
 
 fn match_command(stream: &mut TcpStream) -> Result<String, String> {
+    println!();
     loop {
-        print!("\u{1b}[6;97m\n> \u{1b}[0m");
-        let _ = stdout().flush();
+        print!("\u{1b}[6;97m> \u{1b}[0m");
         let mut string = String::new();
-        stdin()
-            .read_line(&mut string)
-            .expect("Did not enter a correct string");
+        user_input::user_input(&mut string);
         let result = match string.trim() {
             "look" => look(stream),
             "move" => change_room(stream),
@@ -72,7 +70,12 @@ fn match_command(stream: &mut TcpStream) -> Result<String, String> {
             "who" => who(stream),
             "group create" => group_create(stream),
             "group invite" => group_invite(stream),
+            "group join" => group_join(stream),
+            "group leave" => group_leave(stream),
             "group" => dispatcher(stream),
+            "take" => take(stream),
+            "inventory" => inventory(stream),
+            "drop" => drop(stream),
             _ => Ok("Wrong command".to_string()),
         };
         match result {
@@ -80,7 +83,9 @@ fn match_command(stream: &mut TcpStream) -> Result<String, String> {
                 if string.trim() == "quit" {
                     return Ok(message);
                 }
-                print!("{}", message.trim());
+                if !message.trim().is_empty() {
+                    println!("{}", message.trim());
+                }
             }
             Err(message) => {
                 return Err(message);

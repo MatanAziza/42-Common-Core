@@ -13,8 +13,8 @@ pub fn change_room(stream: &mut TcpStream) -> Result<String, String> {
             "e" | "east" => "East".to_string(),
             "w" | "west" => "West".to_string(),
             _ => {
-                println!("Not a valid direction. Try again!");
-                continue;
+                print!("Not a valid direction. Try again!");
+                return Ok("".to_string());
             }
         };
         if stream
