@@ -22,5 +22,5 @@ pub fn drop(stream: &mut TcpStream) -> Result<String, String> {
         ));
     }
     let (_ok, info) = result.split_once('=').unwrap();
-    Ok(format!("You picked '{}'!", info.trim()).to_string())
+    Ok(format!("You dropped '{}'!", info.trim()).to_string())
 }

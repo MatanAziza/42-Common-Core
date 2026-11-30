@@ -76,6 +76,11 @@ fn match_command(stream: &mut TcpStream) -> Result<String, String> {
             "take" => take(stream),
             "inventory" => inventory(stream),
             "drop" => drop(stream),
+            "talk" => talk(stream),
+            "attack" => attack(stream),
+            "status" => status(stream),
+            "quest" => quest(stream),
+            "quests" => list_quests(stream),
             _ => Ok("Wrong command".to_string()),
         };
         match result {
