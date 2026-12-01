@@ -1,4 +1,4 @@
-use crate::read_server::read_server;
+use crate::read_server::*;
 use crate::user_input::user_input;
 use std::io::Write;
 use std::net::TcpStream;
@@ -28,7 +28,7 @@ pub fn login(stream: &mut TcpStream) -> Result<String, String> {
         {
             return Err("Lost connection with the server".to_string());
         }
-        let result: String = read_server(stream)?;
+        let result = read_server(stream).unwrap();
         if result.starts_with("ERR 201") {
             println!("ERROR: Someone is already using that username.");
             continue;

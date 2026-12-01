@@ -1,8 +1,11 @@
-use crate::{read_server::read_server, user_input::user_input};
+use crate::queue::*;
+use crate::read_server::*;
+use crate::user_input::user_input;
 use std::io::Write;
 use std::net::TcpStream;
+use std::sync::Arc;
 
-pub fn group_invite(stream: &mut TcpStream) -> Result<String, String> {
+pub fn group_invite(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String, String> {
     let mut player_name = String::new();
     let mut check = String::new();
     loop {
@@ -24,7 +27,7 @@ pub fn group_invite(stream: &mut TcpStream) -> Result<String, String> {
     }
     // TODO: Ask Anna to remove group name from command, server should check the player group
     // automatically
-    let result: String = read_server(stream)?;
+    let result = read_queue(queue).unwrap();
     if result.is_empty() {
         return Err("Lost connection with the server".to_string());
     }

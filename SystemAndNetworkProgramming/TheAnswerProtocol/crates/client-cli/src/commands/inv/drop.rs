@@ -1,8 +1,11 @@
-use crate::{read_server::read_server, user_input::user_input};
+use crate::queue::*;
+use crate::read_server::*;
+use crate::user_input::user_input;
 use std::io::Write;
 use std::net::TcpStream;
+use std::sync::Arc;
 
-pub fn drop(stream: &mut TcpStream) -> Result<String, String> {
+pub fn drop(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String, String> {
     let mut item_name = String::new();
     println!("Which item do you want to drop?");
     user_input(&mut item_name);
@@ -12,7 +15,7 @@ pub fn drop(stream: &mut TcpStream) -> Result<String, String> {
     {
         return Err("Lost connection with the server".to_string());
     }
-    let result: String = read_server(stream)?;
+    let result = read_queue(queue).unwrap();
     if result.is_empty() {
         return Err("Lost connection with the server".to_string());
     }

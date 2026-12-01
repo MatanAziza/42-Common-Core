@@ -1,8 +1,10 @@
-use crate::read_server::read_server;
+use crate::queue::*;
+use crate::read_server::read_queue;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpStream;
+use std::sync::Arc;
 
 #[derive(Debug, Deserialize, Serialize)]
 struct Room {
@@ -20,7 +22,7 @@ pub struct RoomState {
     npcs: Vec<String>,
 }
 
-pub fn look(stream: &mut TcpStream) -> Result<String, String> {
+pub fn look(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String, String> {
     let string = r#"{
                             "room": {
                                 "id": "room_tavern",
@@ -39,7 +41,7 @@ pub fn look(stream: &mut TcpStream) -> Result<String, String> {
     if stream.write_all("LOOK\n".as_bytes()).is_err() {
         return Err("Lost connection with the server".to_string());
     }
-    let result: String = read_server(stream)?;
+    let result = read_queue(queue).unwrap();
     if result.is_empty() {
         return Err("Lost connection with the server".to_string());
     }

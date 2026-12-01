@@ -1,10 +1,15 @@
 mod commands;
+mod events;
+mod queue;
 mod read_server;
 mod user_input;
 use crate::commands::*;
-// use std::io::{Write, stdin, stdout};
+use crate::queue::*;
+use std::collections::VecDeque;
 use std::net::TcpStream;
 use std::process::exit;
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread;
 
 // TODO : GENAI CODE MATCH COMMAND
 
@@ -59,28 +64,42 @@ fn connect() -> Option<std::net::TcpStream> {
 
 fn match_command(stream: &mut TcpStream) -> Result<String, String> {
     println!();
+    let commands_queue = Arc::new(ResponseQueue {
+        queue: Mutex::new(VecDeque::new()),
+        available: Condvar::new(),
+    });
+    let new = stream.try_clone();
+    if let Ok(mut streamv2) = new {
+        let queue = Arc::clone(&commands_queue);
+        let queue = thread::spawn(move || queue_manager(&mut streamv2, queue));
+    };
+    // let commands = Arc::clone(&commands_queue);
+    let mut target_npc = String::from("");
+    let mut help_dic = create_help();
     loop {
         print!("\u{1b}[6;97m> \u{1b}[0m");
         let mut string = String::new();
         user_input::user_input(&mut string);
         let result = match string.trim() {
-            "look" => look(stream),
-            "move" => change_room(stream),
-            "quit" => quit(stream),
-            "who" => who(stream),
-            "group create" => group_create(stream),
-            "group invite" => group_invite(stream),
-            "group join" => group_join(stream),
-            "group leave" => group_leave(stream),
-            "group" => dispatcher(stream),
-            "take" => take(stream),
-            "inventory" => inventory(stream),
-            "drop" => drop(stream),
-            "talk" => talk(stream),
-            "attack" => attack(stream),
-            "status" => status(stream),
-            "quest" => quest(stream),
-            "quests" => list_quests(stream),
+            "look" => look(stream, Arc::clone(&commands_queue)),
+            "move" => change_room(stream, Arc::clone(&commands_queue)),
+            "quit" => quit(stream, Arc::clone(&commands_queue)),
+            "who" => who(stream, Arc::clone(&commands_queue)),
+            "group create" => group_create(stream, Arc::clone(&commands_queue)),
+            "group invite" => group_invite(stream, Arc::clone(&commands_queue)),
+            "group join" => group_join(stream, Arc::clone(&commands_queue)),
+            "group leave" => group_leave(stream, Arc::clone(&commands_queue)),
+            "group" => dispatcher(stream, Arc::clone(&commands_queue)),
+            "take" => take(stream, Arc::clone(&commands_queue)),
+            "inventory" => inventory(stream, Arc::clone(&commands_queue)),
+            "drop" => drop(stream, Arc::clone(&commands_queue)),
+            "talk" => talk(stream, Arc::clone(&commands_queue)),
+            "attack" => attack(stream, &mut target_npc, Arc::clone(&commands_queue)),
+            "status" => status(stream, Arc::clone(&commands_queue)),
+            "quest" => quest(stream, Arc::clone(&commands_queue)),
+            "quests" => list_quests(stream, Arc::clone(&commands_queue)),
+            "help" => help(&mut help_dic),
+            "clear" => clear(),
             _ => Ok("Wrong command".to_string()),
         };
         match result {
