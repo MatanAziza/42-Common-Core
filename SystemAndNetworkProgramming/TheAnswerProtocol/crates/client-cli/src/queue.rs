@@ -8,11 +8,31 @@ pub struct ResponseQueue {
     pub available: Condvar,
 }
 
-pub fn queue_manager(stream: &mut TcpStream, queue: Arc<ResponseQueue>) {
+pub fn queue_manager(
+    stream: &mut TcpStream,
+    com_queue: Arc<ResponseQueue>,
+    ev_queue: Arc<ResponseQueue>,
+) {
     loop {
-        let result: String = read_server(stream).unwrap();
-        let mut commands_queue = queue.queue.lock().unwrap();
-        commands_queue.push_back(result);
-        queue.available.notify_one();
+        let mut stop = false;
+        let result: String = match read_server(stream) {
+            Err(_) => {
+                stop = true;
+                "".to_string()
+            }
+            Ok(msg) => msg,
+        };
+        if result.starts_with("EVT") {
+            let mut events_queue = ev_queue.queue.lock().unwrap();
+            events_queue.push_back(result);
+            ev_queue.available.notify_one();
+        } else {
+            let mut commands_queue = com_queue.queue.lock().unwrap();
+            commands_queue.push_back(result);
+            com_queue.available.notify_one();
+        }
+        if stop {
+            break;
+        }
     }
 }

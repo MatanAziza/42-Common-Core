@@ -1,5 +1,6 @@
 pub mod attack;
 pub mod change_room;
+pub mod chat;
 pub mod clear;
 pub mod group;
 pub mod help;
@@ -14,6 +15,7 @@ pub mod who;
 
 pub use attack::attack;
 pub use change_room::change_room;
+pub use chat::chat;
 pub use clear::clear;
 pub use group::*;
 pub use help::*;

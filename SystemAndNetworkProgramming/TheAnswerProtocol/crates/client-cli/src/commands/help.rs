@@ -8,6 +8,10 @@ pub fn create_help() -> HashMap<String, String> {
         "Drop an item from your inventory".to_string(),
     );
     help.insert(
+        "chat".to_string(),
+        "Chat with people in the server".to_string(),
+    );
+    help.insert(
         "group".to_string(),
         "Allows you to chose between 4 group commands".to_string(),
     );

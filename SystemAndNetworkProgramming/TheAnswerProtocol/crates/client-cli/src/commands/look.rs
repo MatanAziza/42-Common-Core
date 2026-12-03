@@ -46,7 +46,6 @@ pub fn look(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String,
         return Err("Lost connection with the server".to_string());
     }
     let (_ok, info) = result.split_once(' ').unwrap();
-    println!("{info}");
     // TODO: Ask Anna to replace her template by mine
     use serde_json::from_str;
     let data: RoomState = from_str(string).unwrap();

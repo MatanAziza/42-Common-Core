@@ -22,6 +22,10 @@ pub fn login(stream: &mut TcpStream) -> Result<String, String> {
             println!("ERROR: You can't use an empty username!");
             continue;
         }
+        if name.len() > 20 {
+            println!("ERROR: You can't use a username longer than 20 characters!");
+            continue;
+        }
         if stream
             .write_all(format!("CONNECT {name}\r\n").as_bytes())
             .is_err()

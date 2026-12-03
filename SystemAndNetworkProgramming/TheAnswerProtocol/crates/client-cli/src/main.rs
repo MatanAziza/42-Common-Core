@@ -62,17 +62,11 @@ fn connect() -> Option<std::net::TcpStream> {
     }
 }
 
-fn match_command(stream: &mut TcpStream) -> Result<String, String> {
+fn match_command(
+    stream: &mut TcpStream,
+    commands_queue: Arc<ResponseQueue>,
+) -> Result<String, String> {
     println!();
-    let commands_queue = Arc::new(ResponseQueue {
-        queue: Mutex::new(VecDeque::new()),
-        available: Condvar::new(),
-    });
-    let new = stream.try_clone();
-    if let Ok(mut streamv2) = new {
-        let queue = Arc::clone(&commands_queue);
-        let queue = thread::spawn(move || queue_manager(&mut streamv2, queue));
-    };
     // let commands = Arc::clone(&commands_queue);
     let mut target_npc = String::from("");
     let mut help_dic = create_help();
@@ -82,6 +76,7 @@ fn match_command(stream: &mut TcpStream) -> Result<String, String> {
         user_input::user_input(&mut string);
         let result = match string.trim() {
             "look" => look(stream, Arc::clone(&commands_queue)),
+            "chat" => chat(stream, Arc::clone(&commands_queue)),
             "move" => change_room(stream, Arc::clone(&commands_queue)),
             "quit" => quit(stream, Arc::clone(&commands_queue)),
             "who" => who(stream, Arc::clone(&commands_queue)),
@@ -112,7 +107,7 @@ fn match_command(stream: &mut TcpStream) -> Result<String, String> {
                 }
             }
             Err(message) => {
-                return Err(message);
+                return Ok(message);
             }
         }
     }
@@ -131,6 +126,21 @@ fn main() {
         }
         Ok(message) => print!("{message}"),
     }
-    let exit = match_command(&mut stream);
-    println!("{}", exit.unwrap());
+    let commands_queue = Arc::new(ResponseQueue {
+        queue: Mutex::new(VecDeque::new()),
+        available: Condvar::new(),
+    });
+    let event_queue = Arc::new(ResponseQueue {
+        queue: Mutex::new(VecDeque::new()),
+        available: Condvar::new(),
+    });
+    let new = stream.try_clone();
+    if let Ok(mut streamv2) = new {
+        let com_queue = Arc::clone(&commands_queue);
+        let ev_queue = Arc::clone(&event_queue);
+        let queue = thread::spawn(move || queue_manager(&mut streamv2, com_queue, ev_queue));
+        let exit = match_command(&mut stream, commands_queue);
+        queue.join();
+        println!("{}", exit.unwrap());
+    };
 }
