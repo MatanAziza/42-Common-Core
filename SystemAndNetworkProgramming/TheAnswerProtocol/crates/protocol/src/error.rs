@@ -1,72 +1,54 @@
 #[derive(Debug)]
-pub enum ServerError {
-    Serialization(serde_json::Error),
-    Protocol (CommandError),
-    // et d'autre qu'on sait pas encore 
-}
-
-#[derive(Debug)]
 pub enum CommandError {
-    InvalidCommand,
-    // InvalidArgument,
-    // NameInUse,
-    // NoExit,
-    // NotInGroup,
-    // AlreadyInGroup,
-    // GroupNotFound,
-    // PlayerNotFound,
-    // ItemNotFound,
-    // ItemNotInInventory,
-    // NcpNotFound,
-    // NcpNotHostile,
-    // NoQuestAvailable,
-    // ConnectionFailed,
-    // SendFailed,
+    NameInUse {id_player: String},
+    NoExit {id_player: String},
+    NotInGroup {id_player: String},
+    AlreadyInGroup {id_player: String},
+    PlayerNotFound {id_player: String},
+    ItemNotFound {id_player: String},
+    ItemNotInInventory {id_player: String},
+    NpcNotFound {id_player: String},
+    NpcNotHostile {id_player: String},
+    NoQuestAvailable {id_player: String},
+    ConnectionFailed {id_player: String},
+    SendFailed {id_player: String},
 }
 
 impl CommandError {
-    pub fn info(&self) -> (u16, &str) {
+    pub fn info(&self) -> (&str, u16, &str) {
         match self {
-            Self::InvalidCommand => (101, "INVALID_COMMAND"),
-            // Self::InvalidArgument => (101, "INVALID_ARGMENT"),
-            // Self::NameInUse => (201, "NAME_IN_USE"),
-            // Self::NoExit => (301, "NO_EXIT"),
-            // Self::NotInGroup => (401, "NOT_IN_GROUP"),
-            // Self::AlreadyInGroup => (402, "ALREADY_IN_GROUP"),
-            // Self::GroupNotFound => (404, "GROUP_NOT_FOUND"),
-            // Self::PlayerNotFound => (404, "PLAYER_NOT_FOUND"),
-            // Self::ItemNotFound => (404, "ITEM_NOT_FOUND"),
-            // Self::ItemNotInInventory => (404, "ITEM_NOT_IN_INVENTORY"),
-            // Self::NcpNotFound => (404, "NPC_NOT_FOUND"),
-            // Self::NcpNotHostile => (405, "NPC_NOT_HOSTILE"),
-            // Self::NoQuestAvailable => (406, "NO_QUEST_AVAILABLE"),
-            // Self::ConnectionFailed => (900, "CONNECTION_FAILED"),
-            // Self::SendFailed => (901, "SEND_FAILED"), 
+            CommandError::NameInUse {id_player} => (id_player, 201, "NAME_IN_USE"),
+            CommandError::NoExit {id_player} => (id_player, 301, "NO_EXIT"),
+            CommandError::NotInGroup {id_player} => (id_player, 401, "NOT_IN_GROUP"),
+            CommandError::AlreadyInGroup {id_player} => (id_player, 402, "ALREADY_IN_GROUP"),
+            CommandError::PlayerNotFound {id_player} => (id_player, 404, "PLAYER_NOT_FOUND"),
+            CommandError::ItemNotFound {id_player} => (id_player, 404, "ITEM_NOT_FOUND"),
+            CommandError::ItemNotInInventory {id_player} => (id_player, 404, "ITEM_NOT_IN_INVENTORY"),
+            CommandError::NpcNotFound {id_player} => (id_player, 404, "NPC_NOT_FOUND"),
+            CommandError::NpcNotHostile {id_player} => (id_player, 405, "NPC_NOT_HOSTILE"),
+            CommandError::NoQuestAvailable {id_player} => (id_player, 406, "NO_QUEST_AVAILABLE"),
+            CommandError::ConnectionFailed {id_player} => (id_player, 900, "CONNECTION_FAILED"),
+            CommandError::SendFailed {id_player} => (id_player, 901, "SEND_FAILED"), 
         }
     }
 
-    pub fn to_string(&self) -> String {
-        let (id, message) = self.info();
+    pub fn to_protocol(&self) -> (String, String) {
+        let (id_player, id_err, message) = self.info();
 
-        format!("ERR {} {}", id, message)
+        let message = format!("ERR {} {}\n", id_err, message);
+
+        (id_player.to_string(), message)
     }
 }
 
 
 
-pub fn handle_error(error: ServerError) -> Result<String, ServerError> {
-    match error {
-        ServerError::Protocol(err) => Ok(err.to_string()),
-        other => Err(other),
-    }
-}
-
-// ERR 901 SEND_FAILED && ERR 900 CONNECTION_FAILED == ATTENTION ERREUR POSSIBLE A CAHQUE ENVOI !!!!!!!!!!!!!!!
-// CREER DES NOUVELLE ERREUR POUR LES NOM DE GROUPE PAS TROUVE !!!!!!!!!!!!!!!!!!
-//	== ERR 404 GROUP_NOT_FOUND
-//	== ERR 404 PLAYER_NOT_FOUND
-//	== ERR 101 INVALID_COMMAND
-//	== ERR 101 INVALID_ARGMENTS == peut etre a utiliser pour la composition alpha numerique
+// pub fn handle_error(error: ServerError) -> Result<String, ServerError> {
+//     match error {
+//         ServerError::Protocol(err) => Ok(err.to_string()),
+//         other => Err(other),
+//     }
+// } ====== UTILISER DANS DISPATCHER !!!!!!
 
 // #[cfg(test)]
 // mod tests {

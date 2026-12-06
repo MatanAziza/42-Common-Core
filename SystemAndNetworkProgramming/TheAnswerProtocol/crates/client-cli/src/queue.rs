@@ -14,15 +14,20 @@ pub fn queue_manager(
     ev_queue: Arc<ResponseQueue>,
 ) {
     loop {
-        let mut stop = false;
         let result: String = match read_server(stream) {
-            Err(_) => {
-                stop = true;
-                "".to_string()
-            }
+            Err(_) => "".to_string(),
             Ok(msg) => msg,
         };
-        if result.starts_with("EVT") {
+        println!("{}", &result);
+        if result.is_empty() {
+            let mut events_queue = ev_queue.queue.lock().unwrap();
+            events_queue.push_back("".to_string());
+            ev_queue.available.notify_one();
+            let mut commands_queue = com_queue.queue.lock().unwrap();
+            commands_queue.push_back("".to_string());
+            com_queue.available.notify_one();
+            break;
+        } else if result.starts_with("EVT") {
             let mut events_queue = ev_queue.queue.lock().unwrap();
             events_queue.push_back(result);
             ev_queue.available.notify_one();
@@ -30,9 +35,6 @@ pub fn queue_manager(
             let mut commands_queue = com_queue.queue.lock().unwrap();
             commands_queue.push_back(result);
             com_queue.available.notify_one();
-        }
-        if stop {
-            break;
         }
     }
 }

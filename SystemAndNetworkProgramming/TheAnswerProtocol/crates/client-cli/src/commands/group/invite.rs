@@ -11,6 +11,9 @@ pub fn group_invite(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result
     loop {
         println!("Who do you want to invite to your group ?");
         user_input(&mut player_name);
+        if player_name.is_empty() {
+            return Ok("Error: Empty name.".to_string());
+        }
         print!("Are you sure ? [y/n] ");
         user_input(&mut check);
         match check.to_lowercase().as_str() {
@@ -37,7 +40,7 @@ pub fn group_invite(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result
         return Ok(
             "ERROR: You can't invite {player_name}, they're already in a group!".to_string(),
         );
-    } else if result.starts_with("ERR 202") {
+    } else if result.starts_with("ERR 404") {
         return Ok("ERROR: This player doesn't exists. Try another player!".to_string());
     }
     Ok(format!("You invited {player_name} to your group").to_string())

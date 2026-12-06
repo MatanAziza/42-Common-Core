@@ -1,19 +1,16 @@
 use serde_json::{Value, json};
 
-// LES CHAT SONT DES EVENTS!!!!!!!!!
-#[derive(Debug, PartialEq)]
 pub enum Event {
 	// ATTENTION TOUTE LA DATA EST EN JSON
 	PresenceEnter {scope: EventScope, data: Value}, // ROOM data = {"id": "room", "player": "name"}
 	PresenceLeave {scope: EventScope, data: Value}, // ROOM data = {"id": "room", "player": "name"}
-	Invite {scope: EventScope, data: Value}, // GROUP data = {"id": "group", "player": name}
-	Join {scope: EventScope, data: Value}, // GROUP data = {"id": "group", "player": name}
-	Leave {scope: EventScope, data: Value}, //GROUP {"id": "group", "player": name}
-	Chat {scope: EventScope, data: Value}, // ROOM//GROUP//GLOBAL// data = {"scope": "global"/"room"/"group", "id": None/"id_group"/"id_room", "player": "name", "message": "plein de mots"}
-	Players {scope: EventScope, data: Value}, // data = {"count": int}
+	Invite {scope: EventScope, data: Value}, // GROUP data = {"player": name}
+	Join {scope: EventScope, data: Value}, // GROUP data = {"player": name}
+	Leave {scope: EventScope, data: Value}, //GROUP {"player": name}
+	Chat {scope: EventScope, data: Value}, // ROOM//GROUP//GLOBAL// data = {"id_room": None/"id_room", "player": "name", "message": "plein de mots"}
+	Players {scope: EventScope, data: Value}, // STATS data = {"count": int, "player": "name"}
 }
 
-#[derive(Debug, PartialEq)]
 pub enum EventScope {
 	Stats,
 	Global,
@@ -22,7 +19,7 @@ pub enum EventScope {
 }
 
 impl Event {
-	pub fn info(&self) -> (String, String, String) {
+	fn info(&self) -> (String, &EventScope, String) {
 		let (event_type, scope, data) = match self {
 			Event::PresenceEnter {scope, data} => ("PRESENCE ENTER", scope, data),
 			Event::PresenceLeave {scope, data} => ("PRESENCE LEAVE", scope, data),
@@ -34,20 +31,21 @@ impl Event {
 		};
 
 		(event_type.to_string(), 
-		scope.to_string(), 
-		serde_json::to_string(&data).unwrap())
+		scope, 
+		serde_json::to_string(data).unwrap())
 	}
-	// event-line = "EVT" SP event-type SP event-data LF
-	fn to_string(&self) -> String {
+
+	// event-line = "EVT" SP scope SP event-type SP event-data LF
+	pub fn to_protocol(&self) -> (&EventScope, String) {
 		let (event_type, scope, data) = self.info();
 
-		format!("EVT {} {} {}", scope, event_type, data)
+		(scope, format!("EVT {} {} {}\n", scope.to_protocol(), event_type, data))
 	}
 
 }
 
 impl EventScope {
-	pub fn to_string(&self) -> String {
+	pub fn to_protocol(&self) -> String {
 		match self {
 			EventScope::Stats => "STATS".to_string(),
 			EventScope::Global => "GLOBAL".to_string(),
@@ -58,34 +56,30 @@ impl EventScope {
 
 }
 
-fn create_data_room(id: String, player: String) -> Value {
+pub fn create_data_room(id_room: &str, player: &str) -> Value {
 	json!({
-		"id": id,
+		"id": id_room,
 		"player": player
 	})
 }
 
-fn create_data_chat(scope: String, id: String, player: String, message: String) -> Value {
+pub fn create_data_chat(id_room: Option<&str>, player: &str, message: &str) -> Value {
 	json!({
-		"scope": scope,
-		"id": id,
+		"id_room": id_room,
 		"player": player,
 		"message": message
 	})
 }
 
-fn create_players_data(count: u16) -> Value {
+pub fn create_players_data(count: u16, player: &str) -> Value {
 	json!({
-		"count": count
+		"count": count,
+		"player": player
 	})
 }
 
-
-
-// #[cfg(test)]
-// mod tests {
-// 	use super::*;
-
-// 	#[test]
-
-// }
+pub fn create_data_group(name: &str) -> Value {
+	json!({
+		"player": name
+	})
+}

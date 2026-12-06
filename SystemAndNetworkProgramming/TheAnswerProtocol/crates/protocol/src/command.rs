@@ -1,18 +1,12 @@
-use game::direction::Direction;
-use crate::action::*;
-use crate::error::ServerError;
-use crate::success::Success;
-
-#[derive(Debug, PartialEq)]
 pub enum Command {
 	Connect {name: String}, // CONNECT player_name ==> rep[OK, ERR 201 NAME_IN_USE, ERR 900 CONNECTION FAILED]
 	Look, // LOOK ==> rep[OK current room state as JSON]
-	Move {direction: Direction}, // MOVE dirrection ==> rep[OK room=new_room, ERR 301 NO_EXIT]
+	Move {direction: String}, // MOVE dirrection ==> rep[OK room=new_room, ERR 301 NO_EXIT]
 	Quit, // QUIT ==> rep[OK bye]
 	Chat {scope: MessageScope, message: String}, // CHAT SCOPE "message" ==> rep[OK, ERR 401 NOT_IN_GROUP, ERR 403 GROUP_NOT_FOUND]
 	Who, // WHO ==> rep[OK players=nb_players]
 	GroupCreate {name: String}, // GROUP CREATE group_name ==> rep[OK group=group_name, ERR 201 NAME_IN_USE]
-	GroupInvit {group_name: String, player_name: String}, // GROUP INVITE group_name player_name ==> rep[OK, ERR 401 NOT_IN_GROUP, ERR 402 ALREADY_IN_GROUP, ERR 403 GROUP_NOT_FOUND, ERR 202 NAME_NOT_FOUND]
+	GroupInvite {player_name: String}, // GROUP INVITE group_name player_name ==> rep[OK, ERR 401 NOT_IN_GROUP, ERR 402 ALREADY_IN_GROUP, ERR 403 GROUP_NOT_FOUND, ERR 202 NAME_NOT_FOUND]
 	GroupJoin {name: String}, // GROUP JOIN group_name ==> rep[OK group=group_name, ERR 403 GROUP_NOT_FOUND, ERR 402 ALREADY_IN_GROUP]
 	GroupLeave {name: String}, // GROUP LEAVE group_name ==> rep[OK, ERR 403 GROUP_NOT_FOUND]
 	Take {item: String}, // TAKE item_name ==> rep[OK taken=item_name, ERR 404 ITEM_NOT_FOUND]
@@ -22,8 +16,8 @@ pub enum Command {
 	Attack {name: String}, // ATTACK ncp_name ==> rep[OK combat_status_as_JSON, ERR 404 NPC_NOT_FOUND, ERR 405 NPC_NOT_HOSTILE]
 	Status, // STATUS ==>  rep[OK {"hp": , "max_hp": , "status": ""}]
 	// ATTENTION D'AUTRES COMMANDES A IMPLEMENTER POUR LES COMBATS
-	// DEFEND
-	// FLEE
+	Defend {name: String},
+	Flee,
 	// USE_ITEM
 	Quest {name: String}, // QUEST ncp_name ==> rep[OK quest_data_as_json, ERR 404 NPC_NOT_FOUND, ERR 406 NO_QUEST_AVAILABLE]
 	Quests, // QUESTS ==> rep[OK list_all_player_quest_data_as_JSON_array]
@@ -31,49 +25,46 @@ pub enum Command {
 	// COMPLETE_QUEST
 	// ABANDON_QUEST
 	// Help , // HELP optional_command_name ==> rep[OK rules, ERR 101 COMMAND_NOT_FOUND]
+	// ROOMS
+	// ITEMS
 
 }
-
-#[derive(Debug, PartialEq)]
 pub enum MessageScope {
 	Global,
 	Room,
-	Group {name: String},
+	Group,
 }
 
-pub fn handle_command(command: Command) -> Result<Success, ServerError> {
-	match command {
-		Command::Connect {name} => connect_player(name),
-		Command::Look => look(),
-		Command::Move {direction} => new_direction(direction),
-		Command::Quit => quit(),
-		Command::Chat {scope, message} => send_message(scope, message), // avoir pour le ownership ou la ref
-		Command::Who => who(),
-		Command::GroupCreate {name} => create_group(name),
-		Command::GroupInvit {group_name, player_name} => group_invit(&group_name, &player_name),
-		Command::GroupJoin {name} => group_join(&name),
-		Command::GroupLeave {name} => group_leave(&name),
-		Command::Take {item} => take_item(&item),
-		Command::Drop {item} => drop_item(&item),
-		Command::Inventory => inventory(),
-		Command::Talk {name} => talk_ncp(&name),
-		Command::Attack {name} => attack_ncp(&name),
-		// DEFEND
-		// FLEE
-		// USE_ITEM
-		Command::Status => status_player(),
-		Command::Quest {name} => ask_for_quest(&name),
-		// ABANDON_QUEST
-		// COMPLETE_QUEST
-		Command::Quests => inventory_quests(),
-		// Command::Help => help(),
-	}
-}
-
-
-// fn encode_answer(answer: &str) -> ?? {}
-// ajoute le caractere de fin de message et encode en UTF-8 
-// implementer les methodes qui renvoie les str pour faire le paquets en UTF-8
+// pub fn handle_command(command: Command) -> Result<Success, CommandError> {
+// 	match command {
+// 		Command::Connect {name} => connect_player(name),
+// 		Command::Look => look(),
+// 		Command::Move {direction} => new_direction(direction),
+// 		Command::Quit => quit(),
+// 		Command::Chat {scope, message} => send_message(scope, message), // avoir pour le ownership ou la ref
+// 		Command::Who => who(),
+// 		Command::GroupCreate {name} => create_group(name),
+// 		Command::GroupInvite {player_name} => group_invit(&player_name),
+// 		Command::GroupJoin {name} => group_join(&name),
+// 		Command::GroupLeave {name} => group_leave(&name),
+// 		Command::Take {item} => take_item(&item),
+// 		Command::Drop {item} => drop_item(&item),
+// 		Command::Inventory => inventory(),
+// 		Command::Talk {name} => talk_ncp(&name),
+// 		Command::Attack {name} => attack_ncp(&name),
+// 		// DEFEND
+// 		// FLEE
+// 		// USE_ITEM
+// 		Command::Status => status_player(),
+// 		Command::Quest {name} => ask_for_quest(&name),
+// 		// ABANDON_QUEST
+// 		// COMPLETE_QUEST
+// 		Command::Quests => inventory_quests(),
+// 		// Command::Help => help(),
+// 		// ROOMS
+// 		// ITEMS
+// 	}
+// }
 
 
 // #[cfg(test)]

@@ -19,6 +19,9 @@ pub fn chat(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String,
     if message.len() > 128 {
         return Ok("Error: Message too long.".to_string());
     }
+    if message.is_empty() {
+        return Ok("Error: Empty message.".to_string());
+    }
     if stream
         .write_all(format!("CHAT {scope} {message}\n").as_bytes())
         .is_err()

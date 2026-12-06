@@ -4,6 +4,7 @@ mod queue;
 mod read_server;
 mod user_input;
 use crate::commands::*;
+use crate::events::events;
 use crate::queue::*;
 use std::collections::VecDeque;
 use std::net::TcpStream;
@@ -139,8 +140,9 @@ fn main() {
         let com_queue = Arc::clone(&commands_queue);
         let ev_queue = Arc::clone(&event_queue);
         let queue = thread::spawn(move || queue_manager(&mut streamv2, com_queue, ev_queue));
+        let events = thread::spawn(move || events(event_queue));
         let exit = match_command(&mut stream, commands_queue);
-        queue.join();
+        let (_qr, _er) = (queue.join(), events.join());
         println!("{}", exit.unwrap());
     };
 }

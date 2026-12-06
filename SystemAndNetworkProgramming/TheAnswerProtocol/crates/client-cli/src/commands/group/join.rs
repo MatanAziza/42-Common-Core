@@ -11,6 +11,9 @@ pub fn group_join(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<S
     loop {
         println!("Which group do jou want to join?");
         user_input(&mut group_name);
+        if group_name.is_empty() {
+            return Ok("Error: Empty name.".to_string());
+        }
         print!("Are you sure ? [y/n] ");
         user_input(&mut check);
         match check.to_lowercase().as_str() {
@@ -29,10 +32,10 @@ pub fn group_join(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<S
     if result.is_empty() {
         return Err("Lost connection with the server".to_string());
     }
-    if result.starts_with("ERR 403") {
+    if result.starts_with("ERR 404") {
         return Ok("ERROR: You can't join this group, it doesn't exist!".to_string());
     } else if result.starts_with("ERR 402") {
-        return Ok("ERROR: You can't join this group, you already are in it!".to_string());
+        return Ok("ERROR: You can't join this group, you already are in one!".to_string());
     }
     Ok(format!("You joined '{group_name}'!").to_string())
 }

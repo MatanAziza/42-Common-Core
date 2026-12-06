@@ -11,6 +11,9 @@ pub fn group_create(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result
     loop {
         println!("How do you want to name your group ?");
         user_input(&mut group_name);
+        if group_name.is_empty() {
+            return Ok("Error: Empty name.".to_string());
+        }
         print!("Are you sure ? [y/n] ");
         user_input(&mut check);
         match check.to_lowercase().as_str() {
@@ -36,6 +39,8 @@ pub fn group_create(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result
         return Ok(format!(
             "ERROR: {group_name} already exists. Try another name!"
         ));
+    } else if result.starts_with("ERR 402") {
+        return Ok("ERROR: You already are in a group!".to_string());
     }
     let (_ok, info) = result.split_once('=').unwrap();
     Ok(format!("You created {}!", info.trim()).to_string())
