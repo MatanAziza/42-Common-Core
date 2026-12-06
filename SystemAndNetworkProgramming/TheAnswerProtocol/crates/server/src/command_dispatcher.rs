@@ -79,6 +79,21 @@ impl CommandDispatcher {
         Ok(())
     }
 
+    fn match_command(&self,
+        command: &Command) -> Response {
+        let result: Success = match command {
+            Command::Take{..} => Success::Take {
+                id_player: "Mat".to_string(),
+                item: "sword".to_string(),
+            },
+            _ => Success::Move {
+                id_player: "Mat".to_string(),
+                new_room: "grenier".to_string(),
+            }
+        };
+        Response::Success(result)
+    }
+
     fn manage_other_command(
         &self,
         command: &Command,
@@ -90,10 +105,7 @@ impl CommandDispatcher {
         let response: Response = {
             // let mut world_lock = self.world.lock().unwrap();
             // world_lock.handle_command(command)
-            Response::Success(Success::Move {
-                id_player: "Mat".to_string(),
-                new_room: "grenier".to_string(),
-            })
+            self.match_command(command)
         };
         if let Response::Success(Success::Move {
             id_player: id,

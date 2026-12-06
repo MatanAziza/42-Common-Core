@@ -15,10 +15,7 @@ fn match_event(event: String) -> String {
         }
         "ROOM PRESENCE LEAVE" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
-            result.push_str(&format!(
-                "{} has left {}",
-                info["player_name"], info["room_name"]
-            ))
+            result.push_str(&format!("{} has left {}", info["player"], info["id"]))
         }
         "ROOM CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
