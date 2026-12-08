@@ -1,6 +1,7 @@
 use crate::queue::*;
 use crate::read_server::read_queue;
 use serde::{Deserialize, Serialize};
+use serde_json::from_str;
 use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpStream;
@@ -23,21 +24,6 @@ pub struct RoomState {
 }
 
 pub fn look(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String, String> {
-    let string = r#"{
-                            "room": {
-                                "id": "room_tavern",
-                                "name": "The Melting Lion",
-                                "description": "A crowded tavern, gathering all the town's special Guard",
-                                "exits": {
-                                    "north": "room.place",
-                                    "south": "room.washroom"
-                                    }
-                                },
-                            "players": ["Anna", "Ouda"],
-                            "items":["Beer Chop", "Pork Slice"],
-                            "npcs":["npc.barman"]
-                        }"#;
-
     if stream.write_all("LOOK\n".as_bytes()).is_err() {
         return Err("Lost connection with the server".to_string());
     }
@@ -46,9 +32,7 @@ pub fn look(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String,
         return Err("Lost connection with the server".to_string());
     }
     let (_ok, info) = result.split_once(' ').unwrap();
-    // TODO: Ask Anna to replace her template by mine
-    use serde_json::from_str;
-    let data: RoomState = from_str(string).unwrap();
+    let data: RoomState = from_str(info).unwrap();
 
     let mut exits = String::new();
     for (k, v) in &data.room.exits {

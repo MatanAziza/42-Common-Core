@@ -37,5 +37,6 @@ pub fn group_join(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<S
     } else if result.starts_with("ERR 402") {
         return Ok("ERROR: You can't join this group, you already are in one!".to_string());
     }
-    Ok(format!("You joined '{group_name}'!").to_string())
+    let (_ok, info) = result.split_once('=').unwrap();
+    Ok(format!("You joined {}!", info.trim()).to_string())
 }

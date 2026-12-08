@@ -15,7 +15,6 @@ pub fn status(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<Strin
         return Err("Lost connection with the server".to_string());
     }
     let (_ok, info) = result.split_once(' ').unwrap();
-    let mut info = r#"{"hp": 80, "max_hp": 100, "status": "healthy"}"#;
     use serde_json::from_str;
     let data: HashMap<String, Value> = from_str(info).unwrap();
     let mut string = String::new();

@@ -7,8 +7,9 @@ use protocol::command::{Command, MessageScope};
 use protocol::event::{
     Event, EventScope, create_data_chat, create_data_group, create_data_room, create_players_data,
 };
+use protocol::success;
 use protocol::{error::CommandError, success::Success};
-use serde_json::to_string;
+use serde_json::{from_str, to_string, Value};
 use std::sync::{Arc, Mutex};
 
 struct GameWorld {
@@ -79,16 +80,145 @@ impl CommandDispatcher {
         Ok(())
     }
 
-    fn match_command(&self,
-        command: &Command) -> Response {
+    fn match_command(&self, command: &Command) -> Response {
+        let id_player = "Mat".to_string();
         let result: Success = match command {
-            Command::Take{..} => Success::Take {
+            Command::Attack { .. } => Success::Attack {
+                id_player,
+                data: from_str::<Value>(
+                    r#"{
+                        "player_hp": 80,
+                        "npc_hp": 75,
+                        "damage": 10,
+                        "next_turn": "attack",
+                        "status": "fight"
+                        }"#
+                ).unwrap(),
+            },
+            Command::Connect { .. } => Success::Connect {
+                id_player
+            },
+            Command::Defend { .. } => Success::Defend {
+                id_player,
+                data: from_str::<Value>(
+                    r#"{
+                        "player_hp": 80,
+                        "npc_hp": 75,
+                        "damage": 10,
+                        "next_turn": "attack"
+                        "status": "fight"
+                        }"#
+                ).unwrap(),
+            },
+            Command::Drop { item } => Success::Drop {
+                id_player,
+                item: String::from(item)
+            },
+            Command::Flee => Success::Defend {
+                id_player,
+                data: from_str::<Value>(
+                    r#"{
+                        "player_hp": 80,
+                        "status": "safe"
+                        }"#
+                ).unwrap(),
+            },
+            Command::GroupCreate { name } => Success::GroupCreate { 
+                id_player,
+                name: String::from(name)
+            },
+            Command::GroupInvite { .. } => Success::GroupInvite {
+                id_player
+            },
+            Command::GroupJoin { name } => Success::GroupJoin {
+                id_player,
+                name: String::from(name)
+            },
+            Command::GroupLeave { .. } => Success::GroupLeave {
+                id_player
+            },
+            Command::Inventory => Success::Inventory {
+                id_player,
+                data: from_str::<Value>(
+                    r#"["item.loaf", "item.beer"]"#
+                ).unwrap()
+            },
+            Command::Look  => Success::Look {
+                id_player,
+                data: from_str::<Value>(
+                    r#"{
+                            "room": {
+                                "id": "room_tavern",
+                                "name": "The Melting Lion",
+                                "description": "A crowded tavern, gathering all the town's special Guard",
+                                "exits": {
+                                    "north": "room.place",
+                                    "south": "room.washroom"
+                                    }
+                                },
+                            "players": ["Anna", "Ouda"],
+                            "items":["Beer Chop", "Pork Slice"],
+                            "npcs":["npc.barman"]
+                        }"#).unwrap()},
+            Command::Move { .. } => Success::Move {
+                id_player: "Mat".to_string(),
+                new_room: "grenier".to_string(),
+            },
+            Command::Quest { .. } => Success::Quest {
+                id_player,
+                data: from_str::<Value>(
+                    r#"{
+                        "quest_id": "fetch_herbs",
+                        "description": "Bring me 3 healing herbs",
+                        "reward": "gold_coin",
+                        "status": "available"
+                        }"#
+                ).unwrap()
+            },
+            Command::Quests => Success::Quests {
+                id_player,
+                data: from_str::<Value>(
+                    r#"[
+                    {
+                        "quest_id": "fetch_herbs",
+                        "status": "active",
+                        "progress": "1/3"
+                    },
+                    {
+                        "quest_id": "defeat_goblin",
+                        "status": "completed"
+                    }
+                    ]"#
+                ).unwrap()
+            },
+            Command::Quit => Success::Quit {
+                id_player
+            },
+            Command::Status => Success::Status {
+                id_player,
+                data: from_str::<Value>(
+                    r#"{
+                        "hp": 80, 
+                        "max_hp": 100,
+                        "status": "healthy"
+                        }"#
+                ).unwrap()
+            },
+            Command::Take { .. } => Success::Take {
                 id_player: "Mat".to_string(),
                 item: "sword".to_string(),
             },
-            _ => Success::Move {
-                id_player: "Mat".to_string(),
-                new_room: "grenier".to_string(),
+            Command::Talk { .. } => Success::Talk {
+                id_player,
+                msg: "Hello Adventurer !".to_string()
+            },
+            Command::Who => Success::Who {
+                id_player,
+                players: 5
+            },
+            _ => Success::Who {
+                id_player,
+                players: 5
             }
         };
         Response::Success(result)
@@ -107,13 +237,6 @@ impl CommandDispatcher {
             // world_lock.handle_command(command)
             self.match_command(command)
         };
-        if let Response::Success(Success::Move {
-            id_player: id,
-            new_room: r,
-        }) = &response
-        {
-            println!("{}, {}", id, r);
-        }
         match response {
             // a voir avec ouda pour determiner un type commun a success et CommandError
             Response::Success(response) => {

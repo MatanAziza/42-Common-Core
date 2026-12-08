@@ -18,7 +18,7 @@ pub fn queue_manager(
             Err(_) => "".to_string(),
             Ok(msg) => msg,
         };
-        println!("{}", &result);
+        println!("result: {:?}", result);
         if result.is_empty() {
             let mut events_queue = ev_queue.queue.lock().unwrap();
             events_queue.push_back("".to_string());

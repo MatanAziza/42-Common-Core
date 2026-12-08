@@ -1,6 +1,8 @@
 use crate::queue::*;
 use crate::read_server::*;
 use crate::user_input::user_input;
+use serde_json::{Value, from_str};
+use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -34,5 +36,18 @@ pub fn attack(
         return Ok("ERROR: The NPC you want to attack is not hostile!".to_string());
     }
     let (_ok, info) = result.split_once(' ').unwrap();
-    Ok(format!("{}", info.trim()).to_string())
+    let data: HashMap<String, Value> = from_str(info).unwrap();
+    let mut string = String::new();
+    string.push_str(&format!("Your HP: {}\n", data["player_hp"]));
+    string.push_str(&format!(
+        "Damage inflicted this round: {}\n",
+        data["damage"]
+    ));
+    string.push_str(&format!("{}'s HP: {}\n", npc_name, data["npc_hp"]));
+    string.push_str(&format!(
+        "{}'s next turn is '{}'\nWhat will you do ? Attack | Defend | Flee\n",
+        npc_name,
+        data["next_turn"].to_string().trim_matches('"')
+    ));
+    Ok(string)
 }

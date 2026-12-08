@@ -91,6 +91,8 @@ fn match_command(
             "drop" => drop(stream, Arc::clone(&commands_queue)),
             "talk" => talk(stream, Arc::clone(&commands_queue)),
             "attack" => attack(stream, &mut target_npc, Arc::clone(&commands_queue)),
+            "defend" => defend(stream, &target_npc, Arc::clone(&commands_queue)),
+            "flee" => flee(stream, &target_npc, Arc::clone(&commands_queue)),
             "status" => status(stream, Arc::clone(&commands_queue)),
             "quest" => quest(stream, Arc::clone(&commands_queue)),
             "quests" => list_quests(stream, Arc::clone(&commands_queue)),
