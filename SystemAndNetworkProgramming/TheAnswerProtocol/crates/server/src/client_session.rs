@@ -126,4 +126,3 @@ impl ClientSession {
         self.receiver.lock().unwrap().recv()
     }
 }
-

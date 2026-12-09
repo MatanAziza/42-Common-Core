@@ -90,7 +90,7 @@ impl Success {
         };
 
         let message = if arg.is_empty() {
-            "OK".to_string()
+            "OK\n".to_string()
         } else {
             format!("OK {}\n", arg)
         };

@@ -239,6 +239,7 @@ impl NetworkManager {
                     if let Err(err) =
                         command_dispatcher.dispatch_command(command, Arc::clone(&client))
                     {
+                        print!("ERROR!!!!");
                         result = Err(err);
                         break;
                     }

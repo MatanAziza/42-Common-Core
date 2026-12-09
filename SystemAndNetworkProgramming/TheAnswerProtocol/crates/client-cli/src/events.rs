@@ -21,15 +21,12 @@ fn match_event(event: String) -> String {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
                 "[{}] {}: {}",
-                info["room_name"], info["player_name"], info["message"]
+                info["id_room"], info["player"], info["message"]
             ))
         }
         "GLOBAL CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
-            result.push_str(&format!(
-                "[World] {}: {}",
-                info["player_name"], info["message"]
-            ));
+            result.push_str(&format!("[World] {}: {}", info["player"], info["message"]));
         }
         "GROUP INVITE" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
@@ -50,7 +47,7 @@ fn match_event(event: String) -> String {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
                 "[{}] {}: {}",
-                info["group_name"], info["player_name"], info["message"]
+                info["group_name"], info["player"], info["message"]
             ));
         }
         "PLAYERS" => {

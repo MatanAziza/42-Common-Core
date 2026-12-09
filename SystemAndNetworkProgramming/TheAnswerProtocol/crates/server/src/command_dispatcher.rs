@@ -60,27 +60,24 @@ impl CommandDispatcher {
         command: &Command,
         client: &ClientSession,
     ) -> Result<(), ServerError> {
-        let player_name = client.get_player_name();
+        let player_name = "Mat".to_string();
         // let room = client.get_player_room();
         let room = "grenier".to_string();
 
         if let Command::Chat { scope, message } = command {
+            let success= self.match_command(command);
+            self.send_success(&success, client)?;
             let event =
                 CommandDispatcher::event_from_chat_command(scope, message, &player_name, &room);
 
             self.send_event(&event, client)?;
 
-            let success_chat = Success::Chat {
-                id_player: client.get_player_id(),
-            };
-
-            self.send_success(&success_chat, client)?;
         }
 
         Ok(())
     }
 
-    fn match_command(&self, command: &Command) -> Response {
+    fn match_command(&self, command: &Command) -> Success {
         let id_player = "Mat".to_string();
         let result: Success = match command {
             Command::Attack { .. } => Success::Attack {
@@ -94,6 +91,9 @@ impl CommandDispatcher {
                         "status": "fight"
                         }"#
                 ).unwrap(),
+            },
+            Command::Chat { .. } => Success::Chat {
+                id_player
             },
             Command::Connect { .. } => Success::Connect {
                 id_player
@@ -215,13 +215,37 @@ impl CommandDispatcher {
             Command::Who => Success::Who {
                 id_player,
                 players: 5
-            },
-            _ => Success::Who {
-                id_player,
-                players: 5
             }
         };
-        Response::Success(result)
+        result
+    }
+
+
+    fn match_error(&self, command: &Command) -> CommandError {
+        let id_player = "Mat".to_string();
+        let result: CommandError = match command {
+            // Command::Attack { .. } => CommandError::NpcNotFound { id_player },
+            // Command::Attack { .. } => CommandError::NpcNotHostile { id_player },
+            // Command::Connect { .. } => CommandError::NameInUse { id_player },
+            // Command::Defend { .. } => ,
+            // Command::Drop { ..} => CommandError::ItemNotInInventory { id_player },
+            // Command::Flee => ,
+            // Command::GroupCreate { .. } => CommandError::NameInUse { id_player },
+            // Command::GroupCreate { .. } => CommandError::AlreadyInGroup { id_player },
+            // Command::GroupInvite { .. } => CommandError::NotInGroup { id_player },
+            // Command::GroupInvite { .. } => CommandError::AlreadyInGroup { id_player },
+            // Command::GroupInvite { .. } => CommandError::ItemNotFound { id_player },
+            // Command::GroupJoin { .. } => CommandError::AlreadyInGroup { id_player },
+            // Command::GroupJoin { .. } => CommandError::ItemNotFound { id_player },
+            // Command::GroupLeave { .. } => CommandError::NotInGroup { id_player },
+            // Command::Move { .. } => CommandError::NoExit { id_player },
+            // Command::Quest { .. } => CommandError::NoQuestAvailable { id_player },
+            // Command::Quest { .. } => CommandError::NpcNotFound { id_player },
+            // Command::Take { .. } => CommandError::ItemNotFound { id_player },
+            // Command::Talk { .. } => CommandError::NpcNotFound { id_player },
+            _ => CommandError::SendFailed { id_player }
+        };
+        result
     }
 
     fn manage_other_command(
@@ -230,21 +254,16 @@ impl CommandDispatcher {
         client: &ClientSession,
     ) -> Result<(), ServerError> {
         // let room = client.get_player_room();
-        let room = "grenier".to_string();
+        // let room = "grenier".to_string();
 
-        let response: Response = {
-            // let mut world_lock = self.world.lock().unwrap();
-            // world_lock.handle_command(command)
-            self.match_command(command)
-        };
-        match response {
-            // a voir avec ouda pour determiner un type commun a success et CommandError
-            Response::Success(response) => {
-                self.send_success(&response, client)?;
-                self.manage_event_from_success(command, &response, client, &room)?;
-            }
-            Response::CommandError(response) => self.send_error(&response)?,
-        }
+        // if let Command::Connect { .. } = command {
+            let success: Success = self.match_command(command);
+            self.send_success(&success, client)?;
+        // } else {
+        //     let error = self.match_error(command);
+        //     self.send_error(&error, client);
+        // }
+        // self.manage_event_from_success(command, &success, client, &room)?;
 
         Ok(())
     }
@@ -422,27 +441,24 @@ impl CommandDispatcher {
     fn send_success(&self, success: &Success, client: &ClientSession) -> Result<(), ServerError> {
         let (player_id, message) = success.to_protocol().map_err(ServerError::Serialization)?;
 
-        if let Some(client) = Some(client) {
-            client
-                .enqueue_message(message)
-                .map_err(ServerError::ChannelSend)?;
-
-            if matches!(success, Success::Quit { .. }) {
-                client.request_disconnect();
-            }
+        println!("before queue: {message:?}");
+        client
+            .enqueue_message(message)
+            .map_err(ServerError::ChannelSend)?;
+        println!("enqueued");
+        if matches!(success, Success::Quit { .. }) {
+            client.request_disconnect();
         }
 
         Ok(())
     }
 
-    fn send_error(&self, error: &CommandError) -> Result<(), ServerError> {
+    fn send_error(&self, error: &CommandError, client: &ClientSession) -> Result<(), ServerError> {
         let (player_id, message) = error.to_protocol();
 
-        if let Some(client) = self.clients.get_client(player_id) {
-            client
-                .enqueue_message(message)
-                .map_err(ServerError::ChannelSend)?;
-        }
+        client
+            .enqueue_message(message)
+            .map_err(ServerError::ChannelSend)?;
 
         Ok(())
     }
