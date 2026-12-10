@@ -1,0 +1,22 @@
+resuming in information travel order:
+queue thread splits server msg into commands/events queue ->
+event/commands thread send formatted string in input thread ->
+input has a buffer that redraws if event.command received ->
+if enter pressed, buffer sent to input_queue, read by commands thread.
+sleep in commands queue read to prevent fast mutex lock.
+If done like this, it means i have to send all println!, print! to the input thread. 
+
+Yes, your flow works, and yes, every println! and print! has to go through the input thread. If any other thread prints directly, it will break the redraw and corrupt the line the user is typing.
+What that means in practice
+
+    Replace each println! in the other threads with a push to a shared "output queue" (or whichever queue the input thread drains).
+
+    The input thread is the only code that calls print! or writes to stdout.
+
+    Wrap this in a small helper, for example out("text"), so the change in your code is one function name instead of a new design.
+
+Two small notes
+
+    Your sleep in the commands thread is fine. A 10 to 20 ms sleep stops it from hammering the mutex.
+
+    Panics and eprintln! also write to the terminal. Route error messages through the same output queue, and restore the terminal in a panic hook.
