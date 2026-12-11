@@ -1,10 +1,12 @@
 mod commands;
 mod events;
+pub mod input;
 mod queue;
 mod read_server;
 mod user_input;
 use crate::commands::*;
 use crate::events::events;
+pub use crate::input::input_thread;
 use crate::queue::*;
 use std::collections::VecDeque;
 use std::net::TcpStream;

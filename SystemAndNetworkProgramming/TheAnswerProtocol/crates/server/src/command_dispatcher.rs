@@ -254,7 +254,7 @@ impl CommandDispatcher {
         client: &ClientSession,
     ) -> Result<(), ServerError> {
         // let room = client.get_player_room();
-        // let room = "grenier".to_string();
+        let room = "grenier".to_string();
 
         // if let Command::Connect { .. } = command {
             let success: Success = self.match_command(command);
@@ -263,7 +263,7 @@ impl CommandDispatcher {
         //     let error = self.match_error(command);
         //     self.send_error(&error, client);
         // }
-        // self.manage_event_from_success(command, &success, client, &room)?;
+        self.manage_event_from_success(command, &success, client, &room)?;
 
         Ok(())
     }

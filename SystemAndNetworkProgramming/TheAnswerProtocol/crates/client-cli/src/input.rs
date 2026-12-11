@@ -18,47 +18,57 @@ fn manage_pressed_key(
     stdoutt: &mut Stdout,
     history: &mut Vec<String>,
 ) -> Result<(), ()> {
+    let end = history.len() - 1;
     match key.code {
         KeyCode::Right
-            if key.modifiers.contains(KeyModifiers::CONTROL) && *idx < history[*h_idx].len() =>
+            if key.modifiers.contains(KeyModifiers::CONTROL) && *idx < history[end].len() =>
         {
             loop {
                 *idx += 1;
-                if *idx >= history[*h_idx].len() || &history[*h_idx][*idx..*idx + 1] == " " {
+                if *idx >= history[end].len() || &history[end][*idx..*idx + 1] == " " {
                     break;
                 }
             }
         }
         KeyCode::Left if key.modifiers.contains(KeyModifiers::CONTROL) && *idx > 0 => loop {
             *idx -= 1;
-            if *idx == 0 || &history[*h_idx][*idx..*idx + 1] == " " {
+            if *idx == 0 || &history[end][*idx..*idx + 1] == " " {
                 break;
             }
         },
-        KeyCode::Right if *idx < history[*h_idx].len() => *idx += 1,
+        KeyCode::Right if *idx < history[end].len() => *idx += 1,
         KeyCode::Left if *idx > 0 => *idx -= 1,
-        KeyCode::Down if *h_idx < history.len() - 1 => {
-            if *h_idx == history.len() - 1 && !history[*h_idx].is_empty() {
-                history.push(String::new());
-            }
+        KeyCode::Down if *h_idx < end => {
             *h_idx += 1;
-            *idx = history[*h_idx].len();
+            history[end].clear();
+            let cpy = history[*h_idx].clone();
+            if *h_idx != end {
+                history[end].insert_str(0, cpy.as_str());
+            }
+            *idx = history[end].len();
         }
         KeyCode::Up if *h_idx > 0 => {
             *h_idx -= 1;
-            *idx = history[*h_idx].len();
+            *idx = 0;
+            history[end].clear();
+            let cpy: String = history[*h_idx].clone();
+            history[end].push_str(cpy.as_str());
+            *idx = history[end].len();
         }
         KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-            history[*h_idx].push_str("^C");
+            history[end].push_str("^C");
             return Err(());
         }
         KeyCode::Char(c) => {
-            history[*h_idx].insert(*idx, c);
+            history[end].insert(*idx, c);
             *idx += 1;
         }
         KeyCode::Backspace if *idx > 0 => {
-            history[*h_idx].remove(*idx - 1);
+            history[end].remove(*idx - 1);
             *idx -= 1;
+        }
+        KeyCode::Delete if *idx < history[end].len() => {
+            history[end].remove(*idx);
         }
         KeyCode::Enter => {
             *idx = 0;
@@ -67,27 +77,23 @@ fn manage_pressed_key(
                 MoveToColumn(0),
                 Clear(ClearType::CurrentLine),
                 Print("> "),
-                Print(&history[*h_idx]),
+                Print(&history[end]),
             );
             _ = stdoutt.flush();
             _ = queue!(stdoutt, MoveToColumn(*idx as u16), MoveDown(1));
-            if !history[*h_idx].is_empty() {
-                let last_str = history.remove(*h_idx);
-                *h_idx = history.len();
-                if *h_idx > 0 && history[*h_idx - 1].is_empty() {
-                    history.remove(*h_idx - 1);
-                }
-                history.push(last_str);
-                history.push(String::new());
-                *h_idx = history.len() - 1;
+            if history[end] == history[*h_idx] && end != *h_idx {
+                history.remove(*h_idx);
             }
+            *h_idx = history.len();
+            history.push(String::new());
         }
         _ => {}
     }
     Ok(())
 }
 
-fn input_thread() -> io::Result<()> {
+pub fn input_thread() -> io::Result<()> {
+    disable_raw_mode()?;
     enable_raw_mode()?;
     let mut stdoutt = stdout();
     execute!(stdoutt, Hide)?;
@@ -105,9 +111,10 @@ fn input_thread() -> io::Result<()> {
                 Err(_) => break,
             }
         }
-        let before = &history[h_idx][..idx];
-        let at = &history[h_idx].get(idx..idx + 1).unwrap_or(" ");
-        let after = &history[h_idx].get(idx + 1..).unwrap_or("");
+        let end = history.len() - 1;
+        let before = &history[end][..idx];
+        let at = &history[end].get(idx..idx + 1).unwrap_or(" ");
+        let after = &history[end].get(idx + 1..).unwrap_or("");
 
         queue!(
             stdoutt,
@@ -129,13 +136,10 @@ fn input_thread() -> io::Result<()> {
         MoveToColumn(0),
         Clear(ClearType::CurrentLine),
         Print("> "),
+        Print(&history[history.len() - 1]),
     )?;
     stdoutt.flush()?;
     let r = disable_raw_mode();
     println!("\r");
     r
 }
-
-// fn main() {
-//     input_thread();
-// }
