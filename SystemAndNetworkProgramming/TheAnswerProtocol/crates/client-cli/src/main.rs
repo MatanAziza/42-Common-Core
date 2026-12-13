@@ -1,13 +1,14 @@
 mod commands;
 mod events;
-pub mod input;
+pub mod inputs;
 mod queue;
 mod read_server;
 mod user_input;
 use crate::commands::*;
 use crate::events::events;
-pub use crate::input::input_thread;
+pub use crate::inputs::input_thread;
 use crate::queue::*;
+use crate::user_input::*;
 use std::collections::VecDeque;
 use std::net::TcpStream;
 use std::process::exit;
@@ -68,6 +69,8 @@ fn connect() -> Option<std::net::TcpStream> {
 fn match_command(
     stream: &mut TcpStream,
     commands_queue: Arc<ResponseQueue>,
+    input_queue: Arc<ResponseQueue>,
+    print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     println!();
     // let commands = Arc::clone(&commands_queue);
@@ -76,27 +79,88 @@ fn match_command(
     loop {
         print!("\u{1b}[6;97m> \u{1b}[0m");
         let mut string = String::new();
-        user_input::user_input(&mut string);
+        user_input(&mut string, Arc::clone(&input_queue));
         let result = match string.trim() {
             "look" => look(stream, Arc::clone(&commands_queue)),
-            "chat" => chat(stream, Arc::clone(&commands_queue)),
-            "move" => change_room(stream, Arc::clone(&commands_queue)),
+            "chat" => chat(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
+            "move" => change_room(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
             "quit" => quit(stream, Arc::clone(&commands_queue)),
             "who" => who(stream, Arc::clone(&commands_queue)),
-            "group create" => group_create(stream, Arc::clone(&commands_queue)),
-            "group invite" => group_invite(stream, Arc::clone(&commands_queue)),
-            "group join" => group_join(stream, Arc::clone(&commands_queue)),
-            "group leave" => group_leave(stream, Arc::clone(&commands_queue)),
-            "group" => dispatcher(stream, Arc::clone(&commands_queue)),
-            "take" => take(stream, Arc::clone(&commands_queue)),
+            "group create" => group_create(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
+            "group invite" => group_invite(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
+            "group join" => group_join(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
+            "group leave" => group_leave(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
+            "group" => dispatcher(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
+            "take" => take(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
             "inventory" => inventory(stream, Arc::clone(&commands_queue)),
-            "drop" => drop(stream, Arc::clone(&commands_queue)),
-            "talk" => talk(stream, Arc::clone(&commands_queue)),
-            "attack" => attack(stream, &mut target_npc, Arc::clone(&commands_queue)),
+            "drop" => drop(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
+            "talk" => talk(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
+            "attack" => attack(
+                stream,
+                &mut target_npc,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
             "defend" => defend(stream, &target_npc, Arc::clone(&commands_queue)),
             "flee" => flee(stream, &target_npc, Arc::clone(&commands_queue)),
             "status" => status(stream, Arc::clone(&commands_queue)),
-            "quest" => quest(stream, Arc::clone(&commands_queue)),
+            "quest" => quest(
+                stream,
+                Arc::clone(&commands_queue),
+                Arc::clone(&input_queue),
+                print_queue.clone(),
+            ),
             "quests" => list_quests(stream, Arc::clone(&commands_queue)),
             "help" => help(&mut help_dic),
             "clear" => clear(),
@@ -108,7 +172,7 @@ fn match_command(
                     return Ok(message);
                 }
                 if !message.trim().is_empty() {
-                    println!("{}", message.trim());
+                    push_print(message, Arc::clone(&print_queue));
                 }
             }
             Err(message) => {
@@ -123,14 +187,14 @@ fn main() {
         Some(tcp_stream) => tcp_stream,
         None => exit(1),
     };
-    println!("Welcome to `Un Touriste à Marseille`, an online multiplayer game.");
-    match login(&mut stream) {
-        Err(message) => {
-            println!("{message}");
-            exit(1);
-        }
-        Ok(message) => print!("{message}"),
-    }
+    let input_queue = Arc::new(ResponseQueue {
+        queue: Mutex::new(VecDeque::new()),
+        available: Condvar::new(),
+    });
+    let print_queue = Arc::new(ResponseQueue {
+        queue: Mutex::new(VecDeque::new()),
+        available: Condvar::new(),
+    });
     let commands_queue = Arc::new(ResponseQueue {
         queue: Mutex::new(VecDeque::new()),
         available: Condvar::new(),
@@ -139,14 +203,37 @@ fn main() {
         queue: Mutex::new(VecDeque::new()),
         available: Condvar::new(),
     });
+    let in_queue = input_queue.clone();
+    let pr_queue = print_queue.clone();
+    let input_th = thread::spawn(move || input_thread(in_queue, pr_queue));
+    // input_th.join();
+    // return;
+    push_print(
+        "Welcome to `Un Touriste à Marseille`, an online multiplayer game.".to_string(),
+        Arc::clone(&print_queue),
+    );
+    match login(&mut stream, Arc::clone(&input_queue), print_queue.clone()) {
+        Err(message) => {
+            push_print(message, print_queue.clone());
+            exit(1);
+        }
+        Ok(message) => push_print(message, print_queue.clone()),
+    }
     let new = stream.try_clone();
     if let Ok(mut streamv2) = new {
         let com_queue = Arc::clone(&commands_queue);
         let ev_queue = Arc::clone(&event_queue);
         let queue = thread::spawn(move || queue_manager(&mut streamv2, com_queue, ev_queue));
-        let events = thread::spawn(move || events(event_queue));
-        let exit = match_command(&mut stream, commands_queue);
+        let pr_queue = print_queue.clone();
+        let events = thread::spawn(move || events(event_queue, pr_queue));
+        let exit = match_command(
+            &mut stream,
+            commands_queue,
+            input_queue,
+            Arc::clone(&print_queue),
+        );
         let (_qr, _er) = (queue.join(), events.join());
-        println!("{}", exit.unwrap());
+        push_print(exit.unwrap(), Arc::clone(&print_queue));
+        let _ir = input_th.join();
     };
 }

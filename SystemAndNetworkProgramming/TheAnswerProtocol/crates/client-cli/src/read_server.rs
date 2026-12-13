@@ -8,19 +8,25 @@ pub fn read_server(stream: &TcpStream) -> Result<String, String> {
     let mut response = String::new();
 
     match buf.read_line(&mut response) {
-        Ok(0) | Err(_) => Err("Lost connection with the server".to_string()),
+        Ok(0) | Err(_) => Err("Lost connection with the server\n".to_string()),
         Ok(_) => Ok(response),
     }
 }
 
+pub fn check_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
+    let mut q = queue.queue.lock().unwrap();
+    if q.is_empty() {
+        return Err("".to_string());
+    }
+    q.pop_front().ok_or("No response".to_string())
+}
 pub fn read_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
-    let mut commands_queue = queue.queue.lock().unwrap();
-    // let result = read_queue(queue).unwrap();
-    while commands_queue.is_empty() {
-        commands_queue = queue
+    let mut q = queue.queue.lock().unwrap();
+    while q.is_empty() {
+        q = queue
             .available
-            .wait(commands_queue)
+            .wait(q)
             .map_err(|_| "Mutex poisened".to_string())?;
     }
-    commands_queue.pop_front().ok_or("No response".to_string())
+    q.pop_front().ok_or("No response".to_string())
 }
