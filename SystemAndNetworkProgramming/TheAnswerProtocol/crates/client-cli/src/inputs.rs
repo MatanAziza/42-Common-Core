@@ -1,5 +1,7 @@
+use crate::queue::*;
+use crate::read_server::*;
 use crossterm::{
-    cursor::{Hide, MoveDown, MoveToColumn, Show},
+    cursor::{Hide, MoveToColumn, MoveUp, Show},
     event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, poll, read},
     execute, queue,
     style::{Attribute, Print, SetAttribute},
@@ -8,6 +10,7 @@ use crossterm::{
 use std::{
     io,
     io::{Stdout, Write, stdout},
+    sync::Arc,
     time::Duration,
 };
 
@@ -17,8 +20,8 @@ fn manage_pressed_key(
     h_idx: &mut usize,
     stdoutt: &mut Stdout,
     history: &mut Vec<String>,
-) -> Result<(), ()> {
-    let end = history.len() - 1;
+) -> Option<Result<String, String>> {
+    let mut end = history.len() - 1;
     match key.code {
         KeyCode::Right
             if key.modifiers.contains(KeyModifiers::CONTROL) && *idx < history[end].len() =>
@@ -57,7 +60,7 @@ fn manage_pressed_key(
         }
         KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
             history[end].push_str("^C");
-            return Err(());
+            return None;
         }
         KeyCode::Char(c) => {
             history[end].insert(*idx, c);
@@ -74,25 +77,34 @@ fn manage_pressed_key(
             *idx = 0;
             _ = queue!(
                 stdoutt,
-                MoveToColumn(0),
+                // MoveToColumn(0),
                 Clear(ClearType::CurrentLine),
-                Print("> "),
+                Print("\r> "),
                 Print(&history[end]),
             );
             _ = stdoutt.flush();
-            _ = queue!(stdoutt, MoveToColumn(*idx as u16), MoveDown(1));
+            _ = queue!(stdoutt, Print("\r\n"), MoveToColumn(*idx as u16));
             if history[end] == history[*h_idx] && end != *h_idx {
                 history.remove(*h_idx);
+                end -= 1;
             }
-            *h_idx = history.len();
-            history.push(String::new());
+            if !history[end].is_empty() {
+                history.push(String::new());
+            } else {
+                _ = queue!(stdoutt, MoveUp(1));
+            }
+            *h_idx = history.len() - 1;
+            return Some(Ok(history[end].clone()));
         }
         _ => {}
     }
-    Ok(())
+    Some(Err("".to_string()))
 }
 
-pub fn input_thread() -> io::Result<()> {
+pub fn input_thread(
+    com_input_queue: Arc<ResponseQueue>,
+    print_queue: Arc<ResponseQueue>,
+) -> io::Result<()> {
     disable_raw_mode()?;
     enable_raw_mode()?;
     let mut stdoutt = stdout();
@@ -102,13 +114,18 @@ pub fn input_thread() -> io::Result<()> {
     let mut history: Vec<String> = Vec::new();
     history.push(String::new());
     loop {
-        if poll(Duration::from_millis(100))?
+        if poll(Duration::from_millis(10))?
             && let Event::Key(key) = read()?
             && key.kind == KeyEventKind::Press
         {
             match manage_pressed_key(key, &mut idx, &mut h_idx, &mut stdoutt, &mut history) {
-                Ok(_) => {}
-                Err(_) => break,
+                Some(Ok(result)) => {
+                    let mut input_queue = com_input_queue.queue.lock().unwrap();
+                    input_queue.push_back(result);
+                    com_input_queue.available.notify_one();
+                }
+                Some(Err(_)) => {}
+                None => break,
             }
         }
         let end = history.len() - 1;
@@ -116,11 +133,19 @@ pub fn input_thread() -> io::Result<()> {
         let at = &history[end].get(idx..idx + 1).unwrap_or(" ");
         let after = &history[end].get(idx + 1..).unwrap_or("");
 
+        if let Ok(message) = check_queue(Arc::clone(&print_queue)) {
+            queue!(
+                stdoutt,
+                MoveToColumn(0),
+                Clear(ClearType::CurrentLine),
+                Print(message),
+            )?;
+        }
         queue!(
             stdoutt,
             MoveToColumn(0),
             Clear(ClearType::CurrentLine),
-            Print("> "),
+            Print("\u{1b}[6;97m> \u{1b}[0;97m"),
             Print(before),
             SetAttribute(Attribute::Reverse),
             Print(at),

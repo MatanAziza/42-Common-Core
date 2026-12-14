@@ -1,3 +1,4 @@
+use crate::push_print;
 use crate::queue::*;
 use crate::read_server::*;
 use crate::user_input::user_input;
@@ -5,32 +6,40 @@ use std::io::Write;
 use std::net::TcpStream;
 use std::sync::Arc;
 
-pub fn chat(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String, String> {
+pub fn chat(
+    stream: &mut TcpStream,
+    queue: Arc<ResponseQueue>,
+    input_queue: Arc<ResponseQueue>,
+    print_queue: Arc<ResponseQueue>,
+) -> Result<String, String> {
     let mut scope = String::new();
-    println!("Where do you want to send your message (Global/Room/Group)?");
-    user_input(&mut scope);
+    push_print(
+        "Where do you want to send your message (Global/Room/Group)?\n".to_string(),
+        print_queue.clone(),
+    );
+    user_input(&mut scope, Arc::clone(&input_queue));
     scope = scope.to_uppercase();
     let mut message: String = match scope.as_str() {
         "GLOBAL" | "ROOM" | "GROUP" => String::new(),
-        _ => return Ok("Error: Wrong scope format.".to_string()),
+        _ => return Ok("ERROR: Wrong scope format.\n".to_string()),
     };
-    println!("What's your message ?");
-    user_input(&mut message);
+    push_print("What's your message ?\n".to_string(), print_queue.clone());
+    user_input(&mut message, Arc::clone(&input_queue));
     if message.len() > 128 {
-        return Ok("Error: Message too long.".to_string());
+        return Ok("ERROR: Message too long.\n".to_string());
     }
     if message.is_empty() {
-        return Ok("Error: Empty message.".to_string());
+        return Ok("ERROR: Empty message.\n".to_string());
     }
     if stream
-        .write_all(format!("CHAT {scope} {message}\n").as_bytes())
+        .write_all(format!("CHAT {scope} {message}\r\n").as_bytes())
         .is_err()
     {
-        return Err("Lost connection with the server".to_string());
+        return Err("Lost connection with the server\n".to_string());
     }
     let result = read_queue(queue).unwrap();
     if result.is_empty() {
-        return Err("Lost connection with the server".to_string());
+        return Err("Lost connection with the server\n".to_string());
     }
-    Ok("".to_string())
+    Ok("\n".to_string())
 }

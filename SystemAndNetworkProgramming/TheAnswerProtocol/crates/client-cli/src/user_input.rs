@@ -1,10 +1,13 @@
-use std::io::{Write, stdin, stdout};
+use crate::{queue::ResponseQueue, read_server::read_queue};
+use std::sync::Arc;
 
-pub fn user_input(string: &mut String) {
-    let _ = stdout().flush();
-    string.clear();
-    stdin()
-        .read_line(string)
-        .expect("Did not enter a correct string");
-    string.pop();
+pub fn user_input(string: &mut String, input_queue: Arc<ResponseQueue>) {
+    let result = read_queue(input_queue).unwrap();
+    string.push_str(result.as_str());
+}
+
+pub fn push_print(string: String, print_queue: Arc<ResponseQueue>) {
+    let mut pr_queue = print_queue.queue.lock().unwrap();
+    pr_queue.push_back(string);
+    print_queue.available.notify_one();
 }

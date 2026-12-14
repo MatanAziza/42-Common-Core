@@ -1,27 +1,41 @@
 use crate::queue::*;
 use crate::read_server::*;
+use crate::user_input::push_print;
 use crate::user_input::user_input;
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::Arc;
 
-pub fn take(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String, String> {
+pub fn take(
+    stream: &mut TcpStream,
+    queue: Arc<ResponseQueue>,
+    input_queue: Arc<ResponseQueue>,
+    print_queue: Arc<ResponseQueue>,
+) -> Result<String, String> {
     let mut item_name = String::new();
-    println!("Which item do you want to pick up?");
-    user_input(&mut item_name);
+    push_print(
+        "Which item do you want to pick up?\n".to_string(),
+        print_queue.clone(),
+    );
+    user_input(&mut item_name, Arc::clone(&input_queue));
+    if item_name.contains(" ") {
+        return Ok("ERROR: The item name can't contain spaces\n".to_string());
+    } else if item_name.is_empty() {
+        return Ok("ERROR: The item name can't be empty\n".to_string());
+    }
     if stream
         .write_all(format!("TAKE {item_name}\n").as_bytes())
         .is_err()
     {
-        return Err("Lost connection with the server".to_string());
+        return Err("Lost connection with the server\n".to_string());
     }
     let result = read_queue(queue).unwrap();
     if result.is_empty() {
-        return Err("Lost connection with the server".to_string());
+        return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 404") {
-        return Ok("ERROR: This item doesn't exist!".to_string());
+        return Ok("ERROR: This item doesn't exist!\n".to_string());
     }
     let (_ok, info) = result.split_once('=').unwrap();
-    Ok(format!("You picked '{}'!", info.trim()).to_string())
+    Ok(format!("You picked '{}'!\n", info.trim()).to_string())
 }

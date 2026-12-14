@@ -10,18 +10,18 @@ pub fn flee(
     queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     if target_npc.is_empty() {
-        return Ok("You're not in a fight right now!".to_string());
+        return Ok("You're not in a fight right now!\n".to_string());
     }
     if stream
         .write_all(format!("FLEE {target_npc}\n").as_bytes())
         .is_err()
     {
-        return Err("Lost connection with the server".to_string());
+        return Err("Lost connection with the server\n".to_string());
     }
     let result = read_queue(queue).unwrap();
     if result.is_empty() {
-        return Err("Lost connection with the server".to_string());
+        return Err("Lost connection with the server\n".to_string());
     }
     let (_ok, info) = result.split_once(' ').unwrap();
-    Ok(info.trim().to_string())
+    Ok(format!("{}\n", info.trim()))
 }

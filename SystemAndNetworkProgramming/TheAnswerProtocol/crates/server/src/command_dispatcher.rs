@@ -441,11 +441,9 @@ impl CommandDispatcher {
     fn send_success(&self, success: &Success, client: &ClientSession) -> Result<(), ServerError> {
         let (player_id, message) = success.to_protocol().map_err(ServerError::Serialization)?;
 
-        println!("before queue: {message:?}");
         client
             .enqueue_message(message)
             .map_err(ServerError::ChannelSend)?;
-        println!("enqueued");
         if matches!(success, Success::Quit { .. }) {
             client.request_disconnect();
         }
