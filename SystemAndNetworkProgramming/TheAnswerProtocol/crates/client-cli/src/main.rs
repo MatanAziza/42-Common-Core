@@ -181,18 +181,22 @@ fn match_command(
 
 fn init_queues() -> [Arc<ResponseQueue>; 4] {
     let input_queue = Arc::new(ResponseQueue {
+        status: Mutex::new(String::new()),
         queue: Mutex::new(VecDeque::new()),
         available: Condvar::new(),
     });
     let print_queue = Arc::new(ResponseQueue {
+        status: Mutex::new(String::new()),
         queue: Mutex::new(VecDeque::new()),
         available: Condvar::new(),
     });
     let commands_queue = Arc::new(ResponseQueue {
+        status: Mutex::new(String::new()),
         queue: Mutex::new(VecDeque::new()),
         available: Condvar::new(),
     });
     let event_queue = Arc::new(ResponseQueue {
+        status: Mutex::new(String::new()),
         queue: Mutex::new(VecDeque::new()),
         available: Condvar::new(),
     });

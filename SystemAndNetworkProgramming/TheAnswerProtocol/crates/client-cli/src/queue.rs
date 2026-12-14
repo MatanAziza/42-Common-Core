@@ -4,6 +4,7 @@ use std::net::TcpStream;
 use std::sync::{Arc, Condvar, Mutex};
 
 pub struct ResponseQueue {
+    pub status: Mutex<String>,
     pub queue: Mutex<VecDeque<String>>,
     pub available: Condvar,
 }

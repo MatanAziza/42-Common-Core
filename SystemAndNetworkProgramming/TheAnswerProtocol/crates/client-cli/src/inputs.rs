@@ -20,6 +20,7 @@ fn manage_pressed_key(
     h_idx: &mut usize,
     stdoutt: &mut Stdout,
     history: &mut Vec<String>,
+    status: &mut String,
 ) -> Option<Result<String, String>> {
     let mut end = history.len() - 1;
     match key.code {
@@ -79,7 +80,9 @@ fn manage_pressed_key(
                 stdoutt,
                 // MoveToColumn(0),
                 Clear(ClearType::CurrentLine),
-                Print("\r> "),
+                Print("\r"),
+                Print(status),
+                Print("> "),
                 Print(&history[end]),
             );
             _ = stdoutt.flush();
@@ -112,13 +115,21 @@ pub fn input_thread(
     let mut idx = 0;
     let mut h_idx = 0;
     let mut history: Vec<String> = Vec::new();
+    let mut status_str = String::new();
     history.push(String::new());
     loop {
         if poll(Duration::from_millis(10))?
             && let Event::Key(key) = read()?
             && key.kind == KeyEventKind::Press
         {
-            match manage_pressed_key(key, &mut idx, &mut h_idx, &mut stdoutt, &mut history) {
+            match manage_pressed_key(
+                key,
+                &mut idx,
+                &mut h_idx,
+                &mut stdoutt,
+                &mut history,
+                &mut status_str,
+            ) {
                 Some(Ok(result)) => {
                     let mut input_queue = com_input_queue.queue.lock().unwrap();
                     input_queue.push_back(result);
@@ -132,12 +143,19 @@ pub fn input_thread(
         let before = &history[end][..idx];
         let at = &history[end].get(idx..idx + 1).unwrap_or(" ");
         let after = &history[end].get(idx + 1..).unwrap_or("");
+        status_str.clear();
 
+        if let Ok(status) = special_check_queue(Arc::clone(&print_queue))
+            && !status.is_empty()
+        {
+            status_str.push_str(format!("[{status}] ").as_str());
+        }
         if let Ok(message) = check_queue(Arc::clone(&print_queue)) {
             queue!(
                 stdoutt,
                 MoveToColumn(0),
                 Clear(ClearType::CurrentLine),
+                Print(status_str.clone()),
                 Print(message),
             )?;
         }
@@ -145,6 +163,7 @@ pub fn input_thread(
             stdoutt,
             MoveToColumn(0),
             Clear(ClearType::CurrentLine),
+            Print(status_str.clone()),
             Print("\u{1b}[6;97m> \u{1b}[0;97m"),
             Print(before),
             SetAttribute(Attribute::Reverse),

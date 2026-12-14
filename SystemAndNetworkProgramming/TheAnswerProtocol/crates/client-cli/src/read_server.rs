@@ -13,6 +13,11 @@ pub fn read_server(stream: &TcpStream) -> Result<String, String> {
     }
 }
 
+pub fn special_check_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
+    let status = queue.status.lock().unwrap();
+    Ok(status.clone().to_string())
+}
+
 pub fn check_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
     let mut q = queue.queue.lock().unwrap();
     if q.is_empty() {
