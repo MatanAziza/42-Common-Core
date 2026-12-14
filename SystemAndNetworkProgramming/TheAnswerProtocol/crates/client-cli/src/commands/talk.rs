@@ -14,10 +14,15 @@ pub fn talk(
 ) -> Result<String, String> {
     let mut npc_name = String::new();
     push_print(
-        "Who do you want to talk to?".to_string(),
+        "Who do you want to talk to?\n".to_string(),
         print_queue.clone(),
     );
     user_input(&mut npc_name, Arc::clone(&input_queue));
+    if npc_name.contains(" ") {
+        return Ok("ERROR: The NPC name can't contain spaces\n".to_string());
+    } else if npc_name.is_empty() {
+        return Ok("ERROR: The NPC name can't be empty\n".to_string());
+    }
     if stream
         .write_all(format!("TALK {npc_name}\n").as_bytes())
         .is_err()

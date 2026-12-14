@@ -1,7 +1,7 @@
 use crate::queue::*;
 use crate::read_server::*;
 use crossterm::{
-    cursor::{Hide, MoveDown, MoveToColumn, Show},
+    cursor::{Hide, MoveToColumn, MoveUp, Show},
     event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, poll, read},
     execute, queue,
     style::{Attribute, Print, SetAttribute},
@@ -21,7 +21,7 @@ fn manage_pressed_key(
     stdoutt: &mut Stdout,
     history: &mut Vec<String>,
 ) -> Option<Result<String, String>> {
-    let end = history.len() - 1;
+    let mut end = history.len() - 1;
     match key.code {
         KeyCode::Right
             if key.modifiers.contains(KeyModifiers::CONTROL) && *idx < history[end].len() =>
@@ -77,18 +77,23 @@ fn manage_pressed_key(
             *idx = 0;
             _ = queue!(
                 stdoutt,
-                MoveToColumn(0),
+                // MoveToColumn(0),
                 Clear(ClearType::CurrentLine),
-                Print("> "),
+                Print("\r> "),
                 Print(&history[end]),
             );
             _ = stdoutt.flush();
-            _ = queue!(stdoutt, MoveToColumn(*idx as u16), MoveDown(1));
+            _ = queue!(stdoutt, Print("\r\n"), MoveToColumn(*idx as u16));
             if history[end] == history[*h_idx] && end != *h_idx {
                 history.remove(*h_idx);
+                end -= 1;
             }
-            *h_idx = history.len();
-            history.push(String::new());
+            if !history[end].is_empty() {
+                history.push(String::new());
+            } else {
+                _ = queue!(stdoutt, MoveUp(1));
+            }
+            *h_idx = history.len() - 1;
             return Some(Ok(history[end].clone()));
         }
         _ => {}
@@ -140,7 +145,7 @@ pub fn input_thread(
             stdoutt,
             MoveToColumn(0),
             Clear(ClearType::CurrentLine),
-            Print("> "),
+            Print("\u{1b}[6;97m> \u{1b}[0;97m"),
             Print(before),
             SetAttribute(Attribute::Reverse),
             Print(at),

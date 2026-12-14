@@ -18,6 +18,11 @@ pub fn drop(
         print_queue.clone(),
     );
     user_input(&mut item_name, Arc::clone(&input_queue));
+    if item_name.contains(" ") {
+        return Ok("ERROR: The item name can't contain spaces\n".to_string());
+    } else if item_name.is_empty() {
+        return Ok("ERROR: The item name can't be empty\n".to_string());
+    }
     if stream
         .write_all(format!("DROP {item_name}\n").as_bytes())
         .is_err()

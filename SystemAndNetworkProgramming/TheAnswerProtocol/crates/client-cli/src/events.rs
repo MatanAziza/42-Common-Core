@@ -79,16 +79,16 @@ fn match_event(event: String) -> String {
 }
 
 pub fn events(queue: Arc<ResponseQueue>, print_queue: Arc<ResponseQueue>) {
-    use std::{thread::sleep, time};
+    // use std::{thread::sleep, time};
     loop {
-        sleep(time::Duration::from_secs(5));
-        let result =
-            match_event(r#"EVT GLOBAL CHAT {"player":"Mat", "message": "Hello guys"}"#.to_string());
-        push_print(result, print_queue.clone());
-        // let result = read_queue(Arc::clone(&queue)).unwrap();
-        // if result.is_empty() {
-        //     break;
-        // }
-        // push_print(match_event(result), Arc::clone(&print_queue));
+        // sleep(time::Duration::from_secs(500));
+        // let result =
+        //     match_event(r#"EVT GLOBAL CHAT {"player":"Mat", "message": "Hello guys"}"#.to_string());
+        // push_print(result, print_queue.clone());
+        let result = read_queue(Arc::clone(&queue)).unwrap();
+        if result.is_empty() {
+            break;
+        }
+        push_print(match_event(result), Arc::clone(&print_queue));
     }
 }

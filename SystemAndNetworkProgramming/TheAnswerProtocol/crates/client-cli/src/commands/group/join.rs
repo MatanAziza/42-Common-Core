@@ -14,21 +14,23 @@ pub fn group_join(
 ) -> Result<String, String> {
     let mut group_name = String::new();
     let mut check = String::new();
-    loop {
-        push_print(
-            "Which group do jou want to join?\n".to_string(),
-            print_queue.clone(),
-        );
-        user_input(&mut group_name, Arc::clone(&input_queue));
-        if group_name.is_empty() {
-            return Ok("Error: Empty name.\n".to_string());
-        }
-        push_print("Are you sure ? [y/n] \n".to_string(), print_queue.clone());
-        user_input(&mut check, Arc::clone(&input_queue));
-        match check.to_lowercase().as_str() {
-            "y" | "yes" | "" => break,
-            "n" | "no" => return Ok("".to_string()),
-            _ => continue,
+    push_print(
+        "Which group do jou want to join?\n".to_string(),
+        print_queue.clone(),
+    );
+    user_input(&mut group_name, Arc::clone(&input_queue));
+    if group_name.is_empty() {
+        return Ok("ERROR: Empty group name.\n".to_string());
+    } else if group_name.contains(" ") {
+        return Ok("ERROR: A group name can't contain spaces.\n".to_string());
+    }
+    push_print("Are you sure ? [y/n] \n".to_string(), print_queue.clone());
+    user_input(&mut check, Arc::clone(&input_queue));
+    match check.to_lowercase().as_str() {
+        "y" | "yes" | "" => {}
+        "n" | "no" => return group_join(stream, queue, input_queue, print_queue),
+        _ => {
+            return Ok("Unknown command. try again.\n".to_string());
         }
     }
     if stream

@@ -20,6 +20,11 @@ pub fn quest(
         print_queue.clone(),
     );
     user_input(&mut npc_name, Arc::clone(&input_queue));
+    if npc_name.contains(" ") {
+        return Ok("ERROR: The NPC name can't contain spaces\n".to_string());
+    } else if npc_name.is_empty() {
+        return Ok("ERROR: The NPC name can't be empty\n".to_string());
+    }
     if stream.write_all("QUEST {npc_name}\n".as_bytes()).is_err() {
         return Err("Lost connection with the server\n".to_string());
     }

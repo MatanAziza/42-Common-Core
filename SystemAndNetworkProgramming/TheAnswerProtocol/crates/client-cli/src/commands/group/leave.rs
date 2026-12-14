@@ -13,14 +13,12 @@ pub fn group_leave(
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     let mut check = String::new();
-    loop {
-        push_print("Are you sure ? [y/n] \n".to_string(), print_queue.clone());
-        user_input(&mut check, Arc::clone(&input_queue));
-        match check.as_str() {
-            "y" | "yes" | "" => break,
-            "n" | "no" => return Ok("".to_string()),
-            _ => continue,
-        }
+    push_print("Are you sure ? [y/n] \n".to_string(), print_queue.clone());
+    user_input(&mut check, Arc::clone(&input_queue));
+    match check.to_lowercase().as_str() {
+        "y" | "yes" | "" => {}
+        "n" | "no" => return Ok("".to_string()),
+        _ => return Ok("Unknown command. try again.\n".to_string()),
     }
     if stream.write_all("GROUP LEAVE\n".as_bytes()).is_err() {
         return Err("Lost connection with the server\n".to_string());

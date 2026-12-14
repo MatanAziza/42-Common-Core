@@ -23,13 +23,7 @@ pub fn change_room(
         "s" | "south" => "South".to_string(),
         "e" | "east" => "East".to_string(),
         "w" | "west" => "West".to_string(),
-        _ => {
-            push_print(
-                "Not a valid direction. Try again!\n".to_string(),
-                print_queue.clone(),
-            );
-            return Ok("".to_string());
-        }
+        _ => return Ok("ERROR: Not a valid direction. Try again!\n".to_string()),
     };
     if stream
         .write_all(format!("MOVE {dir}\n").as_bytes())

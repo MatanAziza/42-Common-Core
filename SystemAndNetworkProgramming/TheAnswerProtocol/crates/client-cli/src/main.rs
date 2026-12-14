@@ -72,12 +72,9 @@ fn match_command(
     input_queue: Arc<ResponseQueue>,
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
-    println!();
-    // let commands = Arc::clone(&commands_queue);
     let mut target_npc = String::from("");
     let mut help_dic = create_help();
     loop {
-        print!("\u{1b}[6;97m> \u{1b}[0m");
         let mut string = String::new();
         user_input(&mut string, Arc::clone(&input_queue));
         let result = match string.trim() {
@@ -164,7 +161,7 @@ fn match_command(
             "quests" => list_quests(stream, Arc::clone(&commands_queue)),
             "help" => help(&mut help_dic),
             "clear" => clear(),
-            _ => Ok("Wrong command".to_string()),
+            _ => Ok("Wrong command\n".to_string()),
         };
         match result {
             Ok(message) => {
@@ -182,11 +179,7 @@ fn match_command(
     }
 }
 
-fn main() {
-    let mut stream = match connect() {
-        Some(tcp_stream) => tcp_stream,
-        None => exit(1),
-    };
+fn init_queues() -> [Arc<ResponseQueue>; 4] {
     let input_queue = Arc::new(ResponseQueue {
         queue: Mutex::new(VecDeque::new()),
         available: Condvar::new(),
@@ -203,36 +196,47 @@ fn main() {
         queue: Mutex::new(VecDeque::new()),
         available: Condvar::new(),
     });
-    let in_queue = input_queue.clone();
-    let pr_queue = print_queue.clone();
-    let input_th = thread::spawn(move || input_thread(in_queue, pr_queue));
-    // input_th.join();
-    // return;
-    push_print(
-        "Welcome to `Un Touriste à Marseille`, an online multiplayer game.".to_string(),
-        Arc::clone(&print_queue),
-    );
-    match login(&mut stream, Arc::clone(&input_queue), print_queue.clone()) {
-        Err(message) => {
-            push_print(message, print_queue.clone());
-            exit(1);
-        }
-        Ok(message) => push_print(message, print_queue.clone()),
-    }
-    let new = stream.try_clone();
-    if let Ok(mut streamv2) = new {
+    [input_queue, print_queue, commands_queue, event_queue]
+}
+
+fn main() {
+    let mut stream = match connect() {
+        Some(tcp_stream) => tcp_stream,
+        None => exit(1),
+    };
+    let recx = stream.try_clone();
+    let sendx = stream.try_clone();
+    if let Ok(mut receiver) = recx
+        && let Ok(mut sender) = sendx
+    {
+        let [input_queue, print_queue, commands_queue, event_queue] = init_queues();
+        let in_queue = input_queue.clone();
+        let pr_queue = print_queue.clone();
+        let input_th = thread::spawn(move || input_thread(in_queue, pr_queue));
         let com_queue = Arc::clone(&commands_queue);
         let ev_queue = Arc::clone(&event_queue);
-        let queue = thread::spawn(move || queue_manager(&mut streamv2, com_queue, ev_queue));
         let pr_queue = print_queue.clone();
-        let events = thread::spawn(move || events(event_queue, pr_queue));
-        let exit = match_command(
+        let queue_th = thread::spawn(move || queue_manager(&mut receiver, com_queue, ev_queue));
+        let events_th = thread::spawn(move || events(event_queue, pr_queue));
+        match login(
             &mut stream,
+            commands_queue.clone(),
+            Arc::clone(&input_queue),
+            print_queue.clone(),
+        ) {
+            Err(message) => {
+                push_print(message, print_queue.clone());
+                exit(1);
+            }
+            Ok(message) => push_print(message, print_queue.clone()),
+        }
+        let exit = match_command(
+            &mut sender,
             commands_queue,
             input_queue,
             Arc::clone(&print_queue),
         );
-        let (_qr, _er) = (queue.join(), events.join());
+        let (_qr, _er) = (queue_th.join(), events_th.join());
         push_print(exit.unwrap(), Arc::clone(&print_queue));
         let _ir = input_th.join();
     };

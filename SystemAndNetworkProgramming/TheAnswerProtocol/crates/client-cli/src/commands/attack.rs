@@ -22,6 +22,11 @@ pub fn attack(
             print_queue.clone(),
         );
         user_input(&mut npc_name, Arc::clone(&input_queue));
+        if npc_name.contains(" ") {
+            return Ok("ERROR: The NPC name can't contain spaces\n".to_string());
+        } else if npc_name.is_empty() {
+            return Ok("ERROR: The NPC name can't be empty\n".to_string());
+        }
         target_npc.push_str(npc_name.as_str());
     } else {
         npc_name.push_str(target_npc);

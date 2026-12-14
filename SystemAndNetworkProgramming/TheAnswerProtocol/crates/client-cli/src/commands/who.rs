@@ -14,5 +14,5 @@ pub fn who(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String, 
         return Err("Lost connection with the server\n".to_string());
     }
     let (_ok, info) = result.split_once('=').unwrap();
-    Ok(format!("Current players connected to the server: {info}\n").to_string())
+    Ok(format!("Current players connected to the server: {}\n", info.trim()).to_string())
 }
