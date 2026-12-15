@@ -33,7 +33,6 @@ impl ClientSession {
             player: Mutex::new(None),
             receiver: Mutex::new(rx),
             sender: tx,
-            // send_queue: Mutex::new(VecDeque::new()),
         }
     }
 
@@ -101,7 +100,7 @@ impl ClientSession {
             .room_id
             .clone()
     }
-    //TODO: Comments/uncomment but group not treated
+
     // pub fn get_player_group(&self) -> String {
     // 	self.player.lock().unwrap().as_ref().unwrap().character.group_id.clone()
     // }

@@ -104,13 +104,11 @@ impl ClientManager {
         registery
             .clients
             .values()
-            // .filter(|client| client.get_player_room() == room_id)
-            .filter(|client| true)
+            .filter(|client| client.get_player_room() == room_id)
             .cloned()
             .collect()
     }
 
-    //TODO: Comments/uncomment but group not treated
     // pub fn get_clients_by_group(&self, group_id: &str) -> Vec<Arc<ClientSession>> {
     // 	let registery = self.client_registery.lock().unwrap();
     //
@@ -121,11 +119,8 @@ impl ClientManager {
     // }
 
     // verifier le flooding command
+
     // limitation des connection venant d'une meme address ip
 
-    // suivi des thread tout les 5 minutes
-
-    // etat de la connection
-
-    // decinnection des clients
+    // suivi des thread tout les 5 minutes genre heartbeat
 }

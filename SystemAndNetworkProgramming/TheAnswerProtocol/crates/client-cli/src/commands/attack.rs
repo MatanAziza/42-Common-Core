@@ -1,3 +1,4 @@
+use crate::push_status;
 use crate::queue::*;
 use crate::read_server::*;
 use crate::user_input::push_print;
@@ -16,6 +17,7 @@ pub fn attack(
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     let mut npc_name = String::new();
+    push_status("Attack".to_string(), print_queue.clone());
     if target_npc.is_empty() {
         push_print(
             "Who do you want to attack?\n".to_string(),
@@ -23,14 +25,15 @@ pub fn attack(
         );
         user_input(&mut npc_name, Arc::clone(&input_queue));
         if npc_name.contains(" ") {
-            return Ok("ERROR: The NPC name can't contain spaces\n".to_string());
+            return Ok("[ERROR] The NPC name can't contain spaces\n".to_string());
         } else if npc_name.is_empty() {
-            return Ok("ERROR: The NPC name can't be empty\n".to_string());
+            return Ok("[ERROR] The NPC name can't be empty\n".to_string());
         }
         target_npc.push_str(npc_name.as_str());
     } else {
         npc_name.push_str(target_npc);
     }
+    push_status("Fight".to_string(), print_queue.clone());
     if stream
         .write_all(format!("ATTACK {npc_name}\n").as_bytes())
         .is_err()
@@ -42,9 +45,9 @@ pub fn attack(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 404") {
-        return Ok("ERROR: There is no such NPC in this room!".to_string());
+        return Ok("[ERROR] There is no such NPC in this room!\r\n".to_string());
     } else if result.starts_with("ERR 405") {
-        return Ok("ERROR: The NPC you want to attack is not hostile!".to_string());
+        return Ok("[ERROR] The NPC you want to attack is not hostile!\r\n".to_string());
     }
     let (_ok, info) = result.split_once(' ').unwrap();
     let data: HashMap<String, Value> = from_str(info).unwrap();

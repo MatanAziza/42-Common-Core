@@ -13,18 +13,18 @@ pub fn change_room(
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     let mut raw_dir = String::new();
+    push_status("Move".to_string(), print_queue.clone());
     push_print(
         "Which direction do you want to move to ?\n".to_string(),
         print_queue.clone(),
     );
-    push_status("Move".to_string(), print_queue.clone());
     user_input(&mut raw_dir, Arc::clone(&input_queue));
     let dir = match raw_dir.to_lowercase().as_str() {
         "n" | "north" => "North".to_string(),
         "s" | "south" => "South".to_string(),
         "e" | "east" => "East".to_string(),
         "w" | "west" => "West".to_string(),
-        _ => return Ok("ERROR: Not a valid direction. Try again!\n".to_string()),
+        _ => return Ok("[ERROR] Not a valid direction. Try again!\n".to_string()),
     };
     if stream
         .write_all(format!("MOVE {dir}\n").as_bytes())
@@ -40,6 +40,5 @@ pub fn change_room(
         return Ok("The direction you moved to has no exits. Try again!\n".to_string());
     }
     let (_ok, info) = result.split_once('=').unwrap();
-    push_status("".to_string(), print_queue.clone());
     Ok(format!("You moved into the {}\n", info.trim()).to_string())
 }

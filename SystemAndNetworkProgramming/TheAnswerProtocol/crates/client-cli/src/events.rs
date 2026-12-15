@@ -15,6 +15,9 @@ fn split_type_data(event: String) -> (String, String) {
         }
     }
     let (a, b) = event.split_at(index);
+    // let (mut aa, bb) = (a.to_string(), b.to_string());
+    // aa.pop();
+    // (aa, bb)
     (a.to_string(), b.to_string())
 }
 
@@ -23,54 +26,76 @@ fn match_event(event: String) -> String {
     let (mut typ, data) = split_type_data(event.trim_prefix("EVT ").to_string());
     typ.pop();
     let (e_type, e_data) = (typ.as_str(), data.as_str());
+    // println!("{e_type:?}, {e_data:?}");
     match e_type {
         "ROOM PRESENCE ENTER" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
-            result.push_str(&format!("{} has entered {}", info["player"], info["id"]))
+            result.push_str(&format!(
+                "{} has entered {}\n",
+                info["player"].as_str().unwrap(),
+                info["id"].as_str().unwrap()
+            ))
         }
         "ROOM PRESENCE LEAVE" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
-            result.push_str(&format!("{} has left {}", info["player"], info["id"]))
+            result.push_str(&format!(
+                "{} has left {}\n",
+                info["player"].as_str().unwrap(),
+                info["id"].as_str().unwrap()
+            ))
         }
         "ROOM CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
-                "[{}] {}: {}",
-                info["id_room"], info["player"], info["message"]
+                "[{}] {}: {}\n",
+                info["id_room"].as_str().unwrap(),
+                info["player"].as_str().unwrap(),
+                info["message"].as_str().unwrap()
             ))
         }
         "GLOBAL CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
                 "[World] {}: {}\n",
-                info["player"], info["message"]
+                info["player"].as_str().unwrap(),
+                info["message"].as_str().unwrap()
             ));
         }
         "GROUP INVITE" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
-                "{} invited you to the group '{}'",
-                info["player_name"], info["group_name"]
+                "{} invited you to the group '{}'\n",
+                info["player_name"].as_str().unwrap(),
+                info["group_name"].as_str().unwrap()
             ));
         }
         "GROUP JOIN" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
-            result.push_str(&format!("{} joined your group", info["player_name"]));
+            result.push_str(&format!(
+                "{} joined your group\n",
+                info["player_name"].as_str().unwrap()
+            ));
         }
         "GROUP LEAVE" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
-            result.push_str(&format!("{} left your group", info["player_name"]));
+            result.push_str(&format!(
+                "{} left your group\n",
+                info["player_name"].as_str().unwrap()
+            ));
         }
         "GROUP CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
-                "[{}] {}: {}",
-                info["group_name"], info["player"], info["message"]
+                "[{}] {}: {}\n",
+                info["group_name"].as_str().unwrap(),
+                info["player"].as_str().unwrap(),
+                info["message"].as_str().unwrap()
             ));
         }
-        "PLAYERS" => {
-            let count: i32 = e_data.split_once('=').unwrap().1.parse().unwrap();
-            result.push_str(&format!("A new player connected. Player count: {count}"))
+        "STATS " => {
+            let info: HashMap<String, Value> = from_str(e_data).unwrap();
+            let (count, player) = (&info["count"], &info["player"]);
+            result.push_str(&format!("{player} has connected. Player count: {count}\n"))
         }
         _ => return result,
     };
@@ -89,6 +114,9 @@ pub fn events(queue: Arc<ResponseQueue>, print_queue: Arc<ResponseQueue>) {
         if result.is_empty() {
             break;
         }
-        push_print(match_event(result), Arc::clone(&print_queue));
+        let event = match_event(result);
+        // println!("event: {event}");
+        push_print(format!("\r[EVENT] {event}"), Arc::clone(&print_queue));
+        // push_print(match_event(result), Arc::clone(&print_queue));
     }
 }

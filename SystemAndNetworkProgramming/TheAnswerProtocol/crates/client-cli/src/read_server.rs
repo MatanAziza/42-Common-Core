@@ -23,7 +23,9 @@ pub fn check_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
     if q.is_empty() {
         return Err("".to_string());
     }
-    q.pop_front().ok_or("No response".to_string())
+    let result = q.pop_front().ok_or("No response".to_string());
+    // println!("{result:?}");
+    result
 }
 pub fn read_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
     let mut q = queue.queue.lock().unwrap();

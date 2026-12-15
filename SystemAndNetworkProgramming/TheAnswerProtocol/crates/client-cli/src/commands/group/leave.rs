@@ -1,3 +1,4 @@
+use crate::push_status;
 use crate::queue::*;
 use crate::read_server::*;
 use crate::user_input::push_print;
@@ -13,6 +14,7 @@ pub fn group_leave(
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     let mut check = String::new();
+    push_status("Group Leave".to_string(), print_queue.clone());
     push_print("Are you sure ? [y/n] \n".to_string(), print_queue.clone());
     user_input(&mut check, Arc::clone(&input_queue));
     match check.to_lowercase().as_str() {
@@ -28,7 +30,7 @@ pub fn group_leave(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 401") {
-        return Ok("ERROR: You can't leave: you don't belong to any group!\n".to_string());
+        return Ok("[ERROR] You can't leave: you don't belong to any group!\n".to_string());
     }
     Ok("You left your group!\n".to_string())
 }

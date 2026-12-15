@@ -1,5 +1,3 @@
-use crate::queue::*;
-use crate::user_input::user_input;
 use crate::*;
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -11,6 +9,7 @@ pub fn dispatcher(
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     let mut group_type = String::new();
+    push_status("Group".to_string(), print_queue.clone());
     push_print(
         "Which group command do you want to do ?\r\n- create\r\n- invite\r\n- join\r\n- leave\n"
             .to_string(),

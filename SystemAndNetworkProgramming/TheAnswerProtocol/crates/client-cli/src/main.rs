@@ -91,7 +91,12 @@ fn match_command(
                 Arc::clone(&input_queue),
                 print_queue.clone(),
             ),
-            "quit" => quit(stream, Arc::clone(&commands_queue)),
+            "quit" => quit(
+                stream,
+                Arc::clone(&commands_queue),
+                input_queue.clone(),
+                print_queue.clone(),
+            ),
             "who" => who(stream, Arc::clone(&commands_queue)),
             "group create" => group_create(
                 stream,
@@ -163,6 +168,7 @@ fn match_command(
             "clear" => clear(),
             _ => Ok("Wrong command\n".to_string()),
         };
+        push_status("".to_string(), print_queue.clone());
         match result {
             Ok(message) => {
                 if string.trim() == "quit" {
@@ -220,8 +226,10 @@ fn main() {
         let com_queue = Arc::clone(&commands_queue);
         let ev_queue = Arc::clone(&event_queue);
         let pr_queue = print_queue.clone();
-        let queue_th = thread::spawn(move || queue_manager(&mut receiver, com_queue, ev_queue));
-        let events_th = thread::spawn(move || events(event_queue, pr_queue));
+        let queue_th = thread::spawn(move || {
+            queue_manager(&mut receiver, com_queue.clone(), ev_queue.clone())
+        });
+        let events_th = thread::spawn(move || events(event_queue.clone(), pr_queue.clone()));
         match login(
             &mut stream,
             commands_queue.clone(),
@@ -234,6 +242,7 @@ fn main() {
             }
             Ok(message) => push_print(message, print_queue.clone()),
         }
+        push_status("".to_string(), print_queue.clone());
         let exit = match_command(
             &mut sender,
             commands_queue,

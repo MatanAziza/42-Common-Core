@@ -1,3 +1,4 @@
+use crate::push_status;
 use crate::queue::*;
 use crate::read_server::*;
 use crate::user_input::push_print;
@@ -13,15 +14,16 @@ pub fn talk(
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     let mut npc_name = String::new();
+    push_status("Talk".to_string(), print_queue.clone());
     push_print(
         "Who do you want to talk to?\n".to_string(),
         print_queue.clone(),
     );
     user_input(&mut npc_name, Arc::clone(&input_queue));
     if npc_name.contains(" ") {
-        return Ok("ERROR: The NPC name can't contain spaces\n".to_string());
+        return Ok("[ERROR] The NPC name can't contain spaces\n".to_string());
     } else if npc_name.is_empty() {
-        return Ok("ERROR: The NPC name can't be empty\n".to_string());
+        return Ok("[ERROR] The NPC name can't be empty\n".to_string());
     }
     if stream
         .write_all(format!("TALK {npc_name}\n").as_bytes())
@@ -34,7 +36,7 @@ pub fn talk(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 404") {
-        return Ok("ERROR: There is no such NPC in this room!\n".to_string());
+        return Ok("[ERROR] There is no such NPC in this room!\n".to_string());
     }
     let (_ok, info) = result.split_once(' ').unwrap();
     Ok(format!("{}: {}\n", npc_name, info.trim()).to_string())

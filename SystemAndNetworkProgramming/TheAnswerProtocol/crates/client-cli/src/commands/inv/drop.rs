@@ -1,3 +1,4 @@
+use crate::push_status;
 use crate::queue::*;
 use crate::read_server::*;
 use crate::user_input::push_print;
@@ -13,15 +14,16 @@ pub fn drop(
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     let mut item_name = String::new();
+    push_status("Drop".to_string(), print_queue.clone());
     push_print(
         "Which item do you want to drop?\n".to_string(),
         print_queue.clone(),
     );
     user_input(&mut item_name, Arc::clone(&input_queue));
     if item_name.contains(" ") {
-        return Ok("ERROR: The item name can't contain spaces\n".to_string());
+        return Ok("[ERROR] The item name can't contain spaces\n".to_string());
     } else if item_name.is_empty() {
-        return Ok("ERROR: The item name can't be empty\n".to_string());
+        return Ok("[ERROR] The item name can't be empty\n".to_string());
     }
     if stream
         .write_all(format!("DROP {item_name}\n").as_bytes())
@@ -35,7 +37,7 @@ pub fn drop(
     }
     if result.starts_with("ERR 404") {
         return Ok(format!(
-            "ERROR: You don't have {item_name} in your inventory!\n"
+            "[ERROR] You don't have {item_name} in your inventory!\n"
         ));
     }
     let (_ok, info) = result.split_once('=').unwrap();

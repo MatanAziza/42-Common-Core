@@ -118,7 +118,7 @@ pub fn input_thread(
     let mut status_str = String::new();
     history.push(String::new());
     loop {
-        if poll(Duration::from_millis(10))?
+        if poll(Duration::from_millis(1))?
             && let Event::Key(key) = read()?
             && key.kind == KeyEventKind::Press
         {
@@ -155,7 +155,7 @@ pub fn input_thread(
                 stdoutt,
                 MoveToColumn(0),
                 Clear(ClearType::CurrentLine),
-                Print(status_str.clone()),
+                // Print(status_str.clone()),
                 Print(message),
             )?;
         }

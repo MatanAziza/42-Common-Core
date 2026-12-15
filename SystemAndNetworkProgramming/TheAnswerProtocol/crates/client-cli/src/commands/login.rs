@@ -1,3 +1,4 @@
+use crate::push_status;
 use crate::queue::ResponseQueue;
 use crate::read_server::*;
 use crate::user_input::{push_print, user_input};
@@ -8,21 +9,21 @@ use std::sync::Arc;
 fn check_username(name: &mut String, print_queue: Arc<ResponseQueue>) -> Result<(), ()> {
     if name.contains(" ") {
         push_print(
-            "ERROR: Your username can't contain spaces\n".to_string(),
+            "[ERROR] Your username can't contain spaces\n".to_string(),
             print_queue.clone(),
         );
         name.clear();
         return Err(());
     } else if name.is_empty() {
         push_print(
-            "ERROR: You can't use an empty username!\n".to_string(),
+            "[ERROR] You can't use an empty username!\n".to_string(),
             print_queue.clone(),
         );
         name.clear();
         return Err(());
     } else if name.len() > 20 {
         push_print(
-            "ERROR: You can't use a username longer than 20 characters!\n".to_string(),
+            "[ERROR] You can't use a username longer than 20 characters!\n".to_string(),
             print_queue,
         );
         name.clear();
@@ -38,6 +39,7 @@ pub fn login(
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     let mut s = String::new();
+    push_status("Login".to_string(), print_queue.clone());
     push_print(
         "Welcome to `Un Touriste à Marseille`, an online multiplayer game.\n".to_string(),
         print_queue.clone(),
@@ -77,7 +79,7 @@ pub fn login(
         let result = read_queue(queue.clone()).unwrap();
         if result.starts_with("ERR 201") {
             push_print(
-                "ERROR: Someone is already using that username.\n".to_string(),
+                "[ERROR] Someone is already using that username.\n".to_string(),
                 print_queue.clone(),
             );
             name.clear();

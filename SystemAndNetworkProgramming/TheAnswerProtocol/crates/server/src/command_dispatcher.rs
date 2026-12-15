@@ -1,16 +1,16 @@
 use crate::client_manager::ClientManager;
+use std::thread;
 use crate::client_session::ClientSession;
 use crate::error::ServerError;
-use game::room::Room;
 // use game::game_world::GameWorld;
 use protocol::command::{Command, MessageScope};
 use protocol::event::{
     Event, EventScope, create_data_chat, create_data_group, create_data_room, create_players_data,
 };
-use protocol::success;
 use protocol::{error::CommandError, success::Success};
-use serde_json::{from_str, to_string, Value};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use serde_json::{from_str, Value};
 
 struct GameWorld {
     players: Vec<String>,
@@ -24,14 +24,14 @@ impl GameWorld {
     }
 }
 
+enum Resultt {
+    Good(Success),
+    Bad(CommandError)
+}
+
 pub struct CommandDispatcher {
     clients: Arc<ClientManager>,
     world: Mutex<GameWorld>,
-}
-
-enum Response {
-    Success(Success),
-    CommandError(CommandError),
 }
 
 impl CommandDispatcher {
@@ -47,41 +47,19 @@ impl CommandDispatcher {
         command: Command,
         client: Arc<ClientSession>,
     ) -> Result<(), ServerError> {
+        let clone = client.clone();
         match command {
-            Command::Chat { .. } => self.manage_chat_command(&command, &client)?,
-            _ => self.manage_other_command(&command, &client)?,
+            Command::Chat { .. } => self.manage_chat_command(&command, clone)?,
+            _ => self.manage_other_command(&command, clone)?,
         }
 
         Ok(())
     }
 
-    fn manage_chat_command(
-        &self,
-        command: &Command,
-        client: &ClientSession,
-    ) -> Result<(), ServerError> {
-        let player_name = "Mat".to_string();
-        // let room = client.get_player_room();
-        let room = "grenier".to_string();
-
-        if let Command::Chat { scope, message } = command {
-            let success= self.match_command(command);
-            self.send_success(&success, client)?;
-            let event =
-                CommandDispatcher::event_from_chat_command(scope, message, &player_name, &room);
-
-            self.send_event(&event, client)?;
-
-        }
-
-        Ok(())
-    }
 
     fn match_command(&self, command: &Command) -> Success {
-        let id_player = "Mat".to_string();
         let result: Success = match command {
             Command::Attack { .. } => Success::Attack {
-                id_player,
                 data: from_str::<Value>(
                     r#"{
                         "player_hp": 80,
@@ -93,13 +71,10 @@ impl CommandDispatcher {
                 ).unwrap(),
             },
             Command::Chat { .. } => Success::Chat {
-                id_player
             },
             Command::Connect { .. } => Success::Connect {
-                id_player
             },
             Command::Defend { .. } => Success::Defend {
-                id_player,
                 data: from_str::<Value>(
                     r#"{
                         "player_hp": 80,
@@ -111,11 +86,9 @@ impl CommandDispatcher {
                 ).unwrap(),
             },
             Command::Drop { item } => Success::Drop {
-                id_player,
                 item: String::from(item)
             },
             Command::Flee => Success::Defend {
-                id_player,
                 data: from_str::<Value>(
                     r#"{
                         "player_hp": 80,
@@ -124,27 +97,21 @@ impl CommandDispatcher {
                 ).unwrap(),
             },
             Command::GroupCreate { name } => Success::GroupCreate { 
-                id_player,
                 name: String::from(name)
             },
             Command::GroupInvite { .. } => Success::GroupInvite {
-                id_player
             },
             Command::GroupJoin { name } => Success::GroupJoin {
-                id_player,
                 name: String::from(name)
             },
             Command::GroupLeave { .. } => Success::GroupLeave {
-                id_player
             },
             Command::Inventory => Success::Inventory {
-                id_player,
                 data: from_str::<Value>(
                     r#"["item.loaf", "item.beer"]"#
                 ).unwrap()
             },
             Command::Look  => Success::Look {
-                id_player,
                 data: from_str::<Value>(
                     r#"{
                             "room": {
@@ -161,11 +128,9 @@ impl CommandDispatcher {
                             "npcs":["npc.barman"]
                         }"#).unwrap()},
             Command::Move { .. } => Success::Move {
-                id_player: "Mat".to_string(),
                 new_room: "grenier".to_string(),
             },
             Command::Quest { .. } => Success::Quest {
-                id_player,
                 data: from_str::<Value>(
                     r#"{
                         "quest_id": "fetch_herbs",
@@ -176,7 +141,6 @@ impl CommandDispatcher {
                 ).unwrap()
             },
             Command::Quests => Success::Quests {
-                id_player,
                 data: from_str::<Value>(
                     r#"[
                     {
@@ -192,10 +156,8 @@ impl CommandDispatcher {
                 ).unwrap()
             },
             Command::Quit => Success::Quit {
-                id_player
             },
             Command::Status => Success::Status {
-                id_player,
                 data: from_str::<Value>(
                     r#"{
                         "hp": 80, 
@@ -204,16 +166,13 @@ impl CommandDispatcher {
                         }"#
                 ).unwrap()
             },
-            Command::Take { .. } => Success::Take {
-                id_player: "Mat".to_string(),
-                item: "sword".to_string(),
+            Command::Take { item } => Success::Take {
+                item: String::from(item),
             },
             Command::Talk { .. } => Success::Talk {
-                id_player,
                 msg: "Hello Adventurer !".to_string()
             },
             Command::Who => Success::Who {
-                id_player,
                 players: 5
             }
         };
@@ -221,49 +180,88 @@ impl CommandDispatcher {
     }
 
 
-    fn match_error(&self, command: &Command) -> CommandError {
-        let id_player = "Mat".to_string();
-        let result: CommandError = match command {
-            // Command::Attack { .. } => CommandError::NpcNotFound { id_player },
-            // Command::Attack { .. } => CommandError::NpcNotHostile { id_player },
-            // Command::Connect { .. } => CommandError::NameInUse { id_player },
-            // Command::Defend { .. } => ,
-            // Command::Drop { ..} => CommandError::ItemNotInInventory { id_player },
-            // Command::Flee => ,
-            // Command::GroupCreate { .. } => CommandError::NameInUse { id_player },
-            // Command::GroupCreate { .. } => CommandError::AlreadyInGroup { id_player },
-            // Command::GroupInvite { .. } => CommandError::NotInGroup { id_player },
-            // Command::GroupInvite { .. } => CommandError::AlreadyInGroup { id_player },
-            // Command::GroupInvite { .. } => CommandError::ItemNotFound { id_player },
-            // Command::GroupJoin { .. } => CommandError::AlreadyInGroup { id_player },
-            // Command::GroupJoin { .. } => CommandError::ItemNotFound { id_player },
-            // Command::GroupLeave { .. } => CommandError::NotInGroup { id_player },
-            // Command::Move { .. } => CommandError::NoExit { id_player },
-            // Command::Quest { .. } => CommandError::NoQuestAvailable { id_player },
-            // Command::Quest { .. } => CommandError::NpcNotFound { id_player },
-            // Command::Take { .. } => CommandError::ItemNotFound { id_player },
-            // Command::Talk { .. } => CommandError::NpcNotFound { id_player },
-            _ => CommandError::SendFailed { id_player }
+    fn match_error(&self, command: &Command) -> Resultt {
+        let result: Resultt = match command {
+            Command::Attack { .. } => Resultt::Bad(CommandError::NpcNotFound {}),
+            // Command::Attack { .. } => Resultt::Bad(CommandError::NpcNotHostile {}),
+            Command::Connect { .. } => Resultt::Good(Success::Connect),
+            // Command::Defend { .. } => Resultt::Bad(Comm),
+            Command::Drop { ..} => Resultt::Bad(CommandError::ItemNotInInventory {}),
+            // Command::Flee => Resultt::Bad(),
+            Command::GroupCreate { .. } => Resultt::Bad(CommandError::NameInUse {}),
+            // Command::GroupCreate { .. } => Resultt::Bad(CommandError::AlreadyInGroup {}),
+            // Command::GroupInvite { .. } => Resultt::Bad(CommandError::NotInGroup {}),
+            // Command::GroupInvite { .. } => Resultt::Bad(CommandError::AlreadyInGroup {}),
+            Command::GroupInvite { .. } => Resultt::Bad(CommandError::ItemNotFound {}),
+            Command::GroupJoin { .. } => Resultt::Bad(CommandError::AlreadyInGroup {}),
+            // Command::GroupJoin { .. } => Resultt::Bad(CommandError::ItemNotFound {}),
+            Command::GroupLeave => Resultt::Bad(CommandError::NotInGroup {}),
+            Command::Move { .. } => Resultt::Bad(CommandError::NoExit {}),
+            Command::Quest { .. } => Resultt::Bad(CommandError::NoQuestAvailable {}),
+            // Command::Quest { .. } => Resultt::Bad(CommandError::NpcNotFound {}),
+            Command::Take { .. } => Resultt::Bad(CommandError::ItemNotFound {}),
+            Command::Talk { .. } => Resultt::Bad(CommandError::NpcNotFound {}),
+            _ => Resultt::Bad(CommandError::SendFailed {})
         };
         result
+    }
+
+    fn manage_chat_command(
+        &self,
+        command: &Command,
+        client: Arc<ClientSession>,
+    ) -> Result<(), ServerError> {
+        // let player_name = client.get_player_name();
+        let player_name = "M";
+        // let room = client.get_player_room();
+        let room = "grenier".to_string();
+
+        if let Command::Chat { scope, message } = command {
+            let event =
+                CommandDispatcher::event_from_chat_command(scope, message, &player_name, &room);
+
+
+            let success_chat = Success::Chat;
+
+            self.send_success(&success_chat, client.clone())?;
+            thread::sleep(Duration::new(0, 100000000));
+            self.send_event(&event, client.clone())?;
+        }
+
+        Ok(())
     }
 
     fn manage_other_command(
         &self,
         command: &Command,
-        client: &ClientSession,
+        client: Arc<ClientSession>,
     ) -> Result<(), ServerError> {
         // let room = client.get_player_room();
         let room = "grenier".to_string();
 
-        // if let Command::Connect { .. } = command {
-            let success: Success = self.match_command(command);
-            self.send_success(&success, client)?;
-        // } else {
-        //     let error = self.match_error(command);
-        //     self.send_error(&error, client);
+        // let response = match self.match_error(command){
+        //     // let mut world_lock = self.world.lock().unwrap();
+        //     // world_lock.handle_command(command)
+        //     Resultt::Good(success) => {
+        //         self.send_success(&success, client.clone());
+        //         thread::sleep(Duration::new(0, 100000000));
+        //         self.manage_event_from_success(command, &success, client.clone(), &room);
+        //         Ok(())
+        //     }
+        //     Resultt::Bad(error) => self.send_error(&error, &client)
+        // };
+
+        let response = self.match_command(command);
+        // match response {
+            // a voir avec ouda pour determiner un type commun a success et CommandError
+            // Success => {
+            self.send_success(&response, client.clone())?;
+            // self.send_error(&response, &client);
+            thread::sleep(Duration::new(0, 100000000));
+            self.manage_event_from_success(command, &response, client.clone(), &room)?;
+            // }
+            // CommandError => self.send_error(&response, client)?,
         // }
-        self.manage_event_from_success(command, &success, client, &room)?;
 
         Ok(())
     }
@@ -292,24 +290,26 @@ impl CommandDispatcher {
         &self,
         command: &Command,
         success: &Success,
-        client: &ClientSession,
+        client: Arc<ClientSession>,
         room: &str,
     ) -> Result<(), ServerError> {
         // let player_name = client.get_player_name();
-        let player_name = "Mat".to_string();
+        let player_name = "M";
 
         match success {
             Success::Connect { .. } | Success::Quit { .. } => {
-                let count = 8; // pour linstant
+                let count = 8; // pour linstant ATTTENTION
                 let event = CommandDispatcher::event_stat(count, &player_name);
                 self.send_event(&event, client)?;
+                // ATTENTION SI SUCCES COMMAND AJOUTER PLAYER A CLEINT !!!!!!! (donc le recuprer dans GameWorld avec son id)
             }
             Success::Move { .. } => {
                 // let new_room = client.get_player_room();
                 let new_room = "grenier".to_string();
                 let (enter, leave) = CommandDispatcher::event_move(&player_name, room, &new_room);
-                self.send_event(&enter, client)?;
-                self.send_event(&leave, client)?;
+                self.send_event(&enter, client.clone())?;
+                thread::sleep(Duration::new(0, 10000000));
+                self.send_event(&leave, client.clone())?;
             }
             Success::GroupInvite { .. }
             | Success::GroupJoin { .. }
@@ -372,20 +372,22 @@ impl CommandDispatcher {
         }
     }
 
-    fn send_event(&self, event: &Event, client: &ClientSession) -> Result<(), ServerError> {
+    fn send_event(&self, event: &Event, client: Arc<ClientSession>) -> Result<(), ServerError> {
         let (scope, message) = event.to_protocol();
 
         match scope {
             EventScope::Global | EventScope::Stats => self.global_send(&message)?,
-            EventScope::Group => {}
-            // {
-            //     let group_id = client.get_player_group();
-            //     self.group_send(&message, &group_id)?;
-            // }
+            EventScope::Group => {
+                // let group_id = client.get_player_group();
+                // let group_id = "LesTocards".to_string();
+                // self.group_send(&message, &group_id)?;
+            }
             EventScope::Room => {
                 // let room = client.get_player_room();
                 let room = "grenier".to_string();
-                self.room_send(&message, &room)?;
+                let mut v: Vec<Arc<ClientSession>> = Vec::new();
+                v.push(client.clone());
+                self.room_send(&message, &room, &v)?;
             }
         }
 
@@ -407,8 +409,8 @@ impl CommandDispatcher {
         Ok(())
     }
 
-    fn room_send(&self, message: &str, room_id: &str) -> Result<(), ServerError> {
-        let clients = self.clients.get_clients_by_room(room_id);
+    fn room_send(&self, message: &str, room_id: &str, clients: &Vec<Arc<ClientSession>>) -> Result<(), ServerError> {
+        // let clients = self.clients.get_clients_by_room(room_id);
 
         for client in clients {
             if client.is_disconnecting() {
@@ -422,7 +424,6 @@ impl CommandDispatcher {
         Ok(())
     }
 
-    //TODO: Comments/uncomment but group not treated
     // fn group_send(&self, message: &str, group_id: &str) -> Result<(), ServerError> {
     //     let clients = self.clients.get_clients_by_group(group_id);
     //
@@ -438,13 +439,14 @@ impl CommandDispatcher {
     //     Ok(())
     // }
 
-    fn send_success(&self, success: &Success, client: &ClientSession) -> Result<(), ServerError> {
-        let (player_id, message) = success.to_protocol().map_err(ServerError::Serialization)?;
+    fn send_success(&self, success: &Success, client: Arc<ClientSession>) -> Result<(), ServerError> {
+        let message = success.to_protocol().map_err(ServerError::Serialization)?;
 
         client
             .enqueue_message(message)
             .map_err(ServerError::ChannelSend)?;
-        if matches!(success, Success::Quit { .. }) {
+
+        if matches!(success, Success::Quit) {
             client.request_disconnect();
         }
 
@@ -452,7 +454,7 @@ impl CommandDispatcher {
     }
 
     fn send_error(&self, error: &CommandError, client: &ClientSession) -> Result<(), ServerError> {
-        let (player_id, message) = error.to_protocol();
+        let message = error.to_protocol();
 
         client
             .enqueue_message(message)
