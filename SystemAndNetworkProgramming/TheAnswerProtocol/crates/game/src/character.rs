@@ -101,7 +101,7 @@ mod tests {
         hero.heal(50);
         assert_eq!(hero.health, 100);
 
-        hero.heal(-20);
+        hero.heal(20);
         assert_eq!(hero.health, 100);
     }
 

@@ -12,6 +12,9 @@ use crate::user_input::*;
 use std::collections::VecDeque;
 use std::net::TcpStream;
 use std::process::exit;
+use std::sync::mpsc::Receiver;
+use std::sync::mpsc::Sender;
+use std::sync::mpsc::channel;
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 
@@ -68,16 +71,33 @@ fn connect() -> Option<std::net::TcpStream> {
 
 fn match_command(
     stream: &mut TcpStream,
+    talkie: &mut Sender<String>,
     commands_queue: Arc<ResponseQueue>,
     input_queue: Arc<ResponseQueue>,
     print_queue: Arc<ResponseQueue>,
 ) -> Result<String, String> {
     let mut target_npc = String::from("");
     let mut help_dic = create_help();
+    match login(
+        stream,
+        talkie,
+        commands_queue.clone(),
+        Arc::clone(&input_queue),
+        print_queue.clone(),
+    ) {
+        Err(message) => {
+            // push_print(message.clone(), print_queue.clone());
+            return Ok(message);
+        }
+        Ok(message) => {
+            push_print(message, print_queue.clone());
+        }
+    }
+    push_status("".to_string(), print_queue.clone());
     loop {
         let mut string = String::new();
         user_input(&mut string, Arc::clone(&input_queue));
-        let result = match string.trim() {
+        let result = match string.as_str() {
             "look" => look(stream, Arc::clone(&commands_queue)),
             "chat" => chat(
                 stream,
@@ -97,6 +117,7 @@ fn match_command(
                 input_queue.clone(),
                 print_queue.clone(),
             ),
+            "quit\r" => forced_quit(stream, Arc::clone(&commands_queue), print_queue.clone()),
             "who" => who(stream, Arc::clone(&commands_queue)),
             "group create" => group_create(
                 stream,
@@ -210,12 +231,13 @@ fn init_queues() -> [Arc<ResponseQueue>; 4] {
 }
 
 fn main() {
-    let mut stream = match connect() {
+    let stream = match connect() {
         Some(tcp_stream) => tcp_stream,
         None => exit(1),
     };
     let recx = stream.try_clone();
     let sendx = stream.try_clone();
+    let (mut talkie, walkie): (Sender<String>, Receiver<String>) = channel();
     if let Ok(mut receiver) = recx
         && let Ok(mut sender) = sendx
     {
@@ -227,30 +249,20 @@ fn main() {
         let ev_queue = Arc::clone(&event_queue);
         let pr_queue = print_queue.clone();
         let queue_th = thread::spawn(move || {
-            queue_manager(&mut receiver, com_queue.clone(), ev_queue.clone())
+            queue_manager(&mut receiver, com_queue.clone(), ev_queue.clone(), walkie)
         });
         let events_th = thread::spawn(move || events(event_queue.clone(), pr_queue.clone()));
-        match login(
-            &mut stream,
-            commands_queue.clone(),
-            Arc::clone(&input_queue),
-            print_queue.clone(),
-        ) {
-            Err(message) => {
-                push_print(message, print_queue.clone());
-                exit(1);
-            }
-            Ok(message) => push_print(message, print_queue.clone()),
-        }
-        push_status("".to_string(), print_queue.clone());
         let exit = match_command(
             &mut sender,
+            &mut talkie,
             commands_queue,
             input_queue,
             Arc::clone(&print_queue),
         );
-        let (_qr, _er) = (queue_th.join(), events_th.join());
+        talkie.send("Over".to_string()).unwrap();
         push_print(exit.unwrap(), Arc::clone(&print_queue));
-        let _ir = input_th.join();
+        queue_th.join().unwrap();
+        events_th.join().unwrap();
+        input_th.join().unwrap();
     };
 }

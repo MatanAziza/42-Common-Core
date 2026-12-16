@@ -5,6 +5,7 @@ pub struct Player {
     pub character: Character,
     pub connected: bool,
     pub inventory: Inventory,
+    pub group_id: Option<String>,
 }
 
 impl Player {
@@ -13,6 +14,7 @@ impl Player {
             character,
             connected: true,
             inventory: Inventory::new(),
+            group_id: None,
         }
     }
 

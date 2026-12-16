@@ -47,7 +47,7 @@ fn match_event(event: String) -> String {
         "ROOM CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
-                "[{}] {}: {}\n",
+                "\r[{}] {}: {}\n",
                 info["id_room"].as_str().unwrap(),
                 info["player"].as_str().unwrap(),
                 info["message"].as_str().unwrap()
@@ -56,7 +56,7 @@ fn match_event(event: String) -> String {
         "GLOBAL CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
-                "[World] {}: {}\n",
+                "\r[World] {}: {}\n",
                 info["player"].as_str().unwrap(),
                 info["message"].as_str().unwrap()
             ));
@@ -86,13 +86,13 @@ fn match_event(event: String) -> String {
         "GROUP CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
-                "[{}] {}: {}\n",
+                "\r[{}] {}: {}\n",
                 info["group_name"].as_str().unwrap(),
                 info["player"].as_str().unwrap(),
                 info["message"].as_str().unwrap()
             ));
         }
-        "STATS " => {
+        "STATS" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             let (count, player) = (&info["count"], &info["player"]);
             result.push_str(&format!("{player} has connected. Player count: {count}\n"))
@@ -106,17 +106,11 @@ fn match_event(event: String) -> String {
 pub fn events(queue: Arc<ResponseQueue>, print_queue: Arc<ResponseQueue>) {
     // use std::{thread::sleep, time};
     loop {
-        // sleep(time::Duration::from_secs(500));
-        // let result =
-        //     match_event(r#"EVT GLOBAL CHAT {"player":"Mat", "message": "Hello guys"}"#.to_string());
-        // push_print(result, print_queue.clone());
         let result = read_queue(Arc::clone(&queue)).unwrap();
         if result.is_empty() {
             break;
         }
         let event = match_event(result);
-        // println!("event: {event}");
         push_print(format!("\r[EVENT] {event}"), Arc::clone(&print_queue));
-        // push_print(match_event(result), Arc::clone(&print_queue));
     }
 }

@@ -3,8 +3,7 @@ use std::io::{BufReader, prelude::*};
 use std::net::TcpStream;
 use std::sync::Arc;
 
-pub fn read_server(stream: &TcpStream) -> Result<String, String> {
-    let mut buf = BufReader::new(stream.try_clone().unwrap());
+pub fn read_server(buf: &mut BufReader<TcpStream>) -> Result<String, String> {
     let mut response = String::new();
 
     match buf.read_line(&mut response) {

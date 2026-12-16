@@ -27,7 +27,7 @@ pub use inv::*;
 pub use login::login;
 pub use look::look;
 pub use quests::*;
-pub use quit::quit;
+pub use quit::*;
 pub use status::status;
 pub use talk::talk;
 pub use who::who;

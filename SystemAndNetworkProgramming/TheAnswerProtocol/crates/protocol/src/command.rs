@@ -1,60 +1,38 @@
 pub enum Command {
-    Connect {
-        name: String,
-    }, // CONNECT player_name ==> rep[OK, ERR 201 NAME_IN_USE, ERR 900 CONNECTION FAILED]
-    Look, // LOOK ==> rep[OK current room state as JSON]
-    Move {
-        direction: String,
-    }, // MOVE dirrection ==> rep[OK room=new_room, ERR 301 NO_EXIT]
-    Quit, // QUIT ==> rep[OK bye]
-    Chat {
-        scope: MessageScope,
-        message: String,
-    }, // CHAT SCOPE "message" ==> rep[OK, ERR 401 NOT_IN_GROUP, ERR 403 GROUP_NOT_FOUND]
-    Who,  // WHO ==> rep[OK players=nb_players]
-    GroupCreate {
-        name: String,
-    }, // GROUP CREATE group_name ==> rep[OK group=group_name, ERR 201 NAME_IN_USE]
-    GroupInvite {
-        player_name: String,
-    }, // GROUP INVITE player_name ==> rep[OK, ERR 401 NOT_IN_GROUP, ERR 402 ALREADY_IN_GROUP, ERR 403 GROUP_NOT_FOUND, ERR 202 NAME_NOT_FOUND]
-    GroupJoin {
-        name: String,
-    }, // GROUP JOIN ==> rep[OK group=group_name, ERR 403 GROUP_NOT_FOUND, ERR 402 ALREADY_IN_GROUP]
-    GroupLeave, // GROUP LEAVE ==> rep[OK, ERR 403 GROUP_NOT_FOUND]
-    Take {
-        item: String,
-    }, // TAKE item_name ==> rep[OK taken=item_name, ERR 404 ITEM_NOT_FOUND]
-    Drop {
-        item: String,
-    }, // DROP item_name ==> rep[OK dropped=item_name, ERR 404 ITEM_NOT_IN_INVENTORY]
-    Inventory,  // INVENTORY ==> rep[OK [current items as JSON array]]
-    Talk {
-        name: String,
-    }, // TALK ncp_name ==> rep[OK "ncp_message", ERR 404 NPC_NOT_FOUND]
-    Attack {
-        name: String,
-    }, // ATTACK ncp_name ==> rep[OK combat_status_as_JSON, ERR 404 NPC_NOT_FOUND, ERR 405 NPC_NOT_HOSTILE]
-    Status, // STATUS ==>  rep[OK {"hp": , "max_hp": , "status": ""}]
-    // ATTENTION D'AUTRES COMMANDES A IMPLEMENTER POUR LES COMBATS
-    Defend,
-    Flee,
-    // USE_ITEM
-    Quest {
-        name: String,
-    }, // QUEST ncp_name ==> rep[OK quest_data_as_json, ERR 404 NPC_NOT_FOUND, ERR 406 NO_QUEST_AVAILABLE]
-    Quests, // QUESTS ==> rep[OK list_all_player_quest_data_as_JSON_array]
-            // ATTENTION D'AUTRES COMMANDES A IMPLEMENTER POUR LES QUESTS
-            // COMPLETE_QUEST
-            // ABANDON_QUEST
-            // Help , // HELP optional_command_name ==> rep[OK rules, ERR 101 COMMAND_NOT_FOUND]
-            // ROOMS
-            // ITEMS
+	Connect {name: String}, // CONNECT player_name ==> rep[OK, ERR 201 NAME_IN_USE, ERR 900 CONNECTION FAILED]
+	Look, // LOOK ==> rep[OK current room state as JSON]
+	Move {direction: String}, // MOVE dirrection ==> rep[OK room=new_room, ERR 301 NO_EXIT]
+	Quit, // QUIT ==> rep[OK bye]
+	Chat {scope: MessageScope, message: String}, // CHAT SCOPE "message" ==> rep[OK, ERR 401 NOT_IN_GROUP, ERR 403 GROUP_NOT_FOUND]
+	Who, // WHO ==> rep[OK players=nb_players]
+	GroupCreate {name: String}, // GROUP CREATE group_name ==> rep[OK group=group_name, ERR 201 NAME_IN_USE]
+	GroupInvite {player_name: String}, // GROUP INVITE player_name ==> rep[OK, ERR 401 NOT_IN_GROUP, ERR 402 ALREADY_IN_GROUP, ERR 403 GROUP_NOT_FOUND, ERR 202 NAME_NOT_FOUND]
+	GroupJoin{name: String}, // GROUP JOIN ==> rep[OK group=group_name, ERR 403 GROUP_NOT_FOUND, ERR 402 ALREADY_IN_GROUP]
+	GroupLeave, // GROUP LEAVE ==> rep[OK, ERR 403 GROUP_NOT_FOUND]
+	Take {item: String}, // TAKE item_name ==> rep[OK taken=item_name, ERR 404 ITEM_NOT_FOUND]
+	Drop {item: String}, // DROP item_name ==> rep[OK dropped=item_name, ERR 404 ITEM_NOT_IN_INVENTORY]
+	Inventory,  // INVENTORY ==> rep[OK [current items as JSON array]]
+	Talk {name: String}, // TALK ncp_name ==> rep[OK "ncp_message", ERR 404 NPC_NOT_FOUND]
+	Attack {name: String}, // ATTACK ncp_name ==> rep[OK combat_status_as_JSON, ERR 404 NPC_NOT_FOUND, ERR 405 NPC_NOT_HOSTILE]
+	Status, // STATUS ==>  rep[OK {"hp": , "max_hp": , "status": ""}]
+	// ATTENTION D'AUTRES COMMANDES A IMPLEMENTER POUR LES COMBATS
+	Defend,
+	Flee,
+	// USE_ITEM
+	Quest {name: String}, // QUEST ncp_name ==> rep[OK quest_data_as_json, ERR 404 NPC_NOT_FOUND, ERR 406 NO_QUEST_AVAILABLE]
+	Quests, // QUESTS ==> rep[OK list_all_player_quest_data_as_JSON_array]
+	// ATTENTION D'AUTRES COMMANDES A IMPLEMENTER POUR LES QUESTS
+	// COMPLETE_QUEST
+	// ABANDON_QUEST
+	// Help , // HELP optional_command_name ==> rep[OK rules, ERR 101 COMMAND_NOT_FOUND]
+	// ROOMS
+	// ITEMS
+
 }
 pub enum MessageScope {
-    Global,
-    Room,
-    Group,
+	Global,
+	Room,
+	Group,
 }
 
 // pub fn handle_command(command: Command) -> Result<Success, CommandError> {
@@ -88,9 +66,11 @@ pub enum MessageScope {
 // 	}
 // }
 
+
 // #[cfg(test)]
 // mod tests {
 // 	use super::*;
+
 
 // 	// #[test]
 // 	// fn you_can_decoder() {
@@ -105,69 +85,69 @@ pub enum MessageScope {
 // 	#[test]
 // 	fn you_can_parse_simple_command() {
 // 		assert_eq!(
-// 			parse_simple_command("LOOK"),
+// 			parse_simple_command("LOOK"), 
 // 			Some(Command::Look));
 // 		assert_eq!(
-// 			parse_simple_command("QUIT"),
+// 			parse_simple_command("QUIT"), 
 // 			Some(Command::Quit));
 // 		assert_eq!(
-// 			parse_simple_command("WHO"),
+// 			parse_simple_command("WHO"), 
 // 			Some(Command::Who));
 // 		assert_eq!(
-// 			parse_simple_command("INVENTORY"),
+// 			parse_simple_command("INVENTORY"), 
 // 			Some(Command::Inventory));
 // 		assert_eq!(
-// 			parse_simple_command("STATUS"),
+// 			parse_simple_command("STATUS"), 
 // 			Some(Command::Status));
 // 		assert_eq!(
-// 			parse_simple_command("QUESTS"),
+// 			parse_simple_command("QUESTS"), 
 // 			Some(Command::Quests));
 // 		assert_eq!(
-// 			parse_simple_command("bonjour"),
+// 			parse_simple_command("bonjour"), 
 // 			None);
 // 	}
 
 // 	#[test]
 // 	fn you_can_parse_move() {
 // 		assert_eq!(
-// 			parse_move("MOVE North"),
+// 			parse_move("MOVE North"), 
 // 			Some(Command::Move {direction: Direction::North}));
 // 		assert_eq!(
-// 			parse_move("MOVE Sud"),
+// 			parse_move("MOVE Sud"), 
 // 			Some(Command::Move {direction: Direction::Sud}));
 // 		assert_eq!(
-// 			parse_move("MOVE East"),
+// 			parse_move("MOVE East"), 
 // 			Some(Command::Move {direction: Direction::East}));
 // 		assert_eq!(
-// 			parse_move("MOVE West"),
+// 			parse_move("MOVE West"), 
 // 			Some(Command::Move {direction: Direction::West}));
 // 		assert_eq!(
-// 			parse_move("VOY North"),
+// 			parse_move("VOY North"), 
 // 			None);
 // 		assert_eq!(
-// 			parse_move("MOVE Marseille"),
+// 			parse_move("MOVE Marseille"), 
 // 			None);
 // 	}
 
 // 	#[test]
 // 	fn you_can_parse_string_argument() {
 // 		assert_eq!(
-// 			parse_string_argument("TAKE pizza"),
+// 			parse_string_argument("TAKE pizza"), 
 // 			Some(Command::Take {item: "pizza".to_string()}));
 // 		assert_eq!(
-// 			parse_string_argument("DROP pizza"),
+// 			parse_string_argument("DROP pizza"), 
 // 			Some(Command::Drop {item: "pizza".to_string()}));
 // 		assert_eq!(
-// 			parse_string_argument("TALK macron"),
+// 			parse_string_argument("TALK macron"), 
 // 			Some(Command::Talk {name: "macron".to_string()}));
 // 		assert_eq!(
-// 			parse_string_argument("ATTACK macron"),
+// 			parse_string_argument("ATTACK macron"), 
 // 			Some(Command::Attack {name: "macron".to_string()}));
 // 		assert_eq!(
-// 			parse_string_argument("QUEST marx"),
+// 			parse_string_argument("QUEST marx"), 
 // 			Some(Command::Quest {name: "marx".to_string()}));
 // 		assert_eq!(
-// 			parse_string_argument("TEST wifi"),
+// 			parse_string_argument("TEST wifi"), 
 // 			None);
 // 	}
 
@@ -191,7 +171,7 @@ pub enum MessageScope {
 // 			Some(Command::GroupLeave {
 // 				name: "test".to_string()}));
 // 		assert_eq!(
-// 			parse_group_command("GROUP DELETE test", 3),
+// 			parse_group_command("GROUP DELETE test", 3), 
 // 			None);
 // 		assert_eq!(
 // 			parse_group_command("CREATE GROUP test", 6),
@@ -218,13 +198,13 @@ pub enum MessageScope {
 // 				},
 // 				message: "Hello everyone".to_string()}));
 // 		assert_eq!(
-// 			parse_chat("SAY GLOBAL Hello", 3),
+// 			parse_chat("SAY GLOBAL Hello", 3), 
 // 			None);
 // 		assert_eq!(
-// 			parse_chat("CHAT PRIVATE Hello", 3),
+// 			parse_chat("CHAT PRIVATE Hello", 3), 
 // 			None);
 // 		assert_eq!(
-// 			parse_chat("CHAT GROUP warriors", 3),
+// 			parse_chat("CHAT GROUP warriors", 3), 
 // 			None);
 // 	}
 
@@ -276,7 +256,7 @@ pub enum MessageScope {
 // 			Ok(Command::Connect {name})
 // 			if name == "anana".to_string()
 // 		));
-// 		// trop pratique :
+// 		// trop pratique : 
 // 		// let result = parse_connect("CONNECT anana\r\n".to_string());
 // 		// dbg!(&result);
 // 	}
@@ -296,4 +276,3 @@ pub enum MessageScope {
 // 	// 	todo!();
 // 	// }
 // }
-

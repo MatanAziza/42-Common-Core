@@ -5,6 +5,7 @@ use crate::user_input::{push_print, user_input};
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::Arc;
+use std::sync::mpsc::Sender;
 
 fn check_username(name: &mut String, print_queue: Arc<ResponseQueue>) -> Result<(), ()> {
     if name.contains(" ") {
@@ -34,6 +35,7 @@ fn check_username(name: &mut String, print_queue: Arc<ResponseQueue>) -> Result<
 
 pub fn login(
     stream: &mut TcpStream,
+    talkie: &mut Sender<String>,
     queue: Arc<ResponseQueue>,
     input_queue: Arc<ResponseQueue>,
     print_queue: Arc<ResponseQueue>,
@@ -50,6 +52,9 @@ pub fn login(
             print_queue.clone(),
         );
         user_input(&mut s, Arc::clone(&input_queue));
+        if s == "quit\r" {
+            return Err("See you next time !\n".to_string());
+        }
         if s.trim() != "connect" {
             push_print(
                 "You can't type any other command while you're not connected\n".to_string(),
@@ -67,6 +72,9 @@ pub fn login(
             print_queue.clone(),
         );
         user_input(&mut name, Arc::clone(&input_queue));
+        if name == "quit\r" {
+            return Err("See you next time !\n".to_string());
+        }
         if let Err(()) = check_username(&mut name, print_queue.clone()) {
             continue;
         }
@@ -76,6 +84,7 @@ pub fn login(
         {
             return Err("Lost connection with the server\n".to_string());
         }
+        talkie.send("Go".to_string());
         let result = read_queue(queue.clone()).unwrap();
         if result.starts_with("ERR 201") {
             push_print(

@@ -1,6 +1,8 @@
 use crate::read_server::read_server;
 use std::collections::VecDeque;
+use std::io::BufReader;
 use std::net::TcpStream;
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, Condvar, Mutex};
 
 pub struct ResponseQueue {
@@ -13,15 +15,20 @@ pub fn queue_manager(
     stream: &mut TcpStream,
     com_queue: Arc<ResponseQueue>,
     ev_queue: Arc<ResponseQueue>,
+    walkie: Receiver<String>,
 ) {
     let mut connected = false;
+    let mut logged = false;
+    let mut buf = BufReader::new(stream.try_clone().unwrap());
     loop {
-        let result: String = match read_server(stream) {
-            Err(_) => "".to_string(),
+        let radio = match walkie.try_recv() {
             Ok(msg) => msg,
+            Err(TryRecvError::Empty) => String::new(),
+            Err(TryRecvError::Disconnected) => "Over".to_string(),
         };
-        // println!("{result:?}, connected:{connected}");
-        if result.is_empty() {
+        if radio == "Go" {
+            connected = true;
+        } else if radio == "Over" {
             let mut events_queue = ev_queue.queue.lock().unwrap();
             events_queue.push_back("".to_string());
             ev_queue.available.notify_one();
@@ -29,17 +36,32 @@ pub fn queue_manager(
             commands_queue.push_back("".to_string());
             com_queue.available.notify_one();
             break;
-        } else if result.starts_with("EVT") && connected {
-            let mut events_queue = ev_queue.queue.lock().unwrap();
-            events_queue.push_back(result);
-            ev_queue.available.notify_one();
-        } else {
-            if result.as_str() == "OK hello proto=1\n" {
-                connected = true;
+        }
+        if connected {
+            let result: String = match read_server(&mut buf) {
+                Err(_) => "".to_string(),
+                Ok(msg) => msg,
+            };
+            if result.is_empty() {
+                let mut events_queue = ev_queue.queue.lock().unwrap();
+                events_queue.push_back("".to_string());
+                ev_queue.available.notify_one();
+                let mut commands_queue = com_queue.queue.lock().unwrap();
+                commands_queue.push_back("".to_string());
+                com_queue.available.notify_one();
+                break;
+            } else if result.starts_with("EVT") && logged {
+                let mut events_queue = ev_queue.queue.lock().unwrap();
+                events_queue.push_back(result);
+                ev_queue.available.notify_one();
+            } else {
+                if result.as_str() == "OK hello proto=1\n" {
+                    logged = true;
+                }
+                let mut commands_queue = com_queue.queue.lock().unwrap();
+                commands_queue.push_back(result);
+                com_queue.available.notify_one();
             }
-            let mut commands_queue = com_queue.queue.lock().unwrap();
-            commands_queue.push_back(result);
-            com_queue.available.notify_one();
         }
     }
 }
