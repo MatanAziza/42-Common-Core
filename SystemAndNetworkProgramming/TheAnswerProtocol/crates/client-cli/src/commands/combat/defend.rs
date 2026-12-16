@@ -1,10 +1,6 @@
-use crate::queue::*;
-use crate::read_server::*;
-use std::io::Write;
-use std::net::TcpStream;
-use std::sync::Arc;
+use crate::commands::*;
 
-pub fn flee(
+pub fn defend(
     stream: &mut TcpStream,
     target_npc: &str,
     queue: Arc<ResponseQueue>,
@@ -13,12 +9,12 @@ pub fn flee(
         return Ok("You're not in a fight right now!\n".to_string());
     }
     if stream
-        .write_all(format!("FLEE {target_npc}\n").as_bytes())
+        .write_all(format!("DEFEND {target_npc}\n").as_bytes())
         .is_err()
     {
         return Err("Lost connection with the server\n".to_string());
     }
-    let result = read_queue(queue).unwrap();
+    let result = wait_queue(queue).unwrap();
     if result.is_empty() {
         return Err("Lost connection with the server\n".to_string());
     }

@@ -1,5 +1,9 @@
-use crate::queue::*;
-use crate::read_server::*;
+use std::{
+    io::{self, Stdout, Write, stdout},
+    sync::Arc,
+    time::Duration,
+};
+
 use crossterm::{
     cursor::{Hide, MoveToColumn, MoveUp, Show},
     event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, poll, read},
@@ -7,11 +11,10 @@ use crossterm::{
     style::{Attribute, Print, SetAttribute},
     terminal::{Clear, ClearType, disable_raw_mode, enable_raw_mode},
 };
-use std::{
-    io,
-    io::{Stdout, Write, stdout},
-    sync::Arc,
-    time::Duration,
+
+use crate::{
+    queue_ops::{check_queue, check_status},
+    threads::ResponseQueue,
 };
 
 fn manage_pressed_key(
@@ -94,7 +97,7 @@ fn manage_pressed_key(
             if !history[end].is_empty() {
                 history.push(String::new());
             } else {
-                _ = queue!(stdoutt, MoveUp(1));
+                queue!(stdoutt, MoveUp(1)).unwrap();
             }
             *h_idx = history.len() - 1;
             return Some(Ok(history[end].clone()));
@@ -108,7 +111,6 @@ pub fn input_thread(
     com_input_queue: Arc<ResponseQueue>,
     print_queue: Arc<ResponseQueue>,
 ) -> io::Result<()> {
-    disable_raw_mode()?;
     enable_raw_mode()?;
     let mut stdoutt = stdout();
     execute!(stdoutt, Hide)?;
@@ -136,7 +138,11 @@ pub fn input_thread(
                     com_input_queue.available.notify_one();
                 }
                 Some(Err(_)) => {}
-                None => break,
+                None => {
+                    let mut input_queue = com_input_queue.queue.lock().unwrap();
+                    input_queue.push_back("quit\r".to_string());
+                    com_input_queue.available.notify_one();
+                }
             }
         }
         let end = history.len() - 1;
@@ -145,19 +151,27 @@ pub fn input_thread(
         let after = &history[end].get(idx + 1..).unwrap_or("");
         status_str.clear();
 
-        if let Ok(status) = special_check_queue(Arc::clone(&print_queue))
+        if let Ok(status) = check_status(Arc::clone(&print_queue))
             && !status.is_empty()
         {
             status_str.push_str(format!("[{status}] ").as_str());
         }
         if let Ok(message) = check_queue(Arc::clone(&print_queue)) {
+            let mut msg = String::from(&message);
+            if message.starts_with("See you next time") {
+                msg.pop();
+            }
             queue!(
                 stdoutt,
                 MoveToColumn(0),
                 Clear(ClearType::CurrentLine),
                 // Print(status_str.clone()),
-                Print(message),
+                // Print(format!("\r\n{:?}\n\r", message.clone())),
+                Print(&msg),
             )?;
+            if msg.starts_with("See you next time") {
+                break;
+            }
         }
         queue!(
             stdoutt,
@@ -175,13 +189,13 @@ pub fn input_thread(
         queue!(stdoutt, MoveToColumn(idx as u16))?;
     }
     execute!(stdoutt, Show)?;
-    queue!(
-        stdoutt,
-        MoveToColumn(0),
-        Clear(ClearType::CurrentLine),
-        Print("> "),
-        Print(&history[history.len() - 1]),
-    )?;
+    // queue!(
+    //     stdoutt,
+    //     MoveToColumn(0),
+    //     Clear(ClearType::CurrentLine),
+    //     Print("> "),
+    //     Print(&history[history.len() - 1]),
+    // )?;
     stdoutt.flush()?;
     let r = disable_raw_mode();
     println!("\r");

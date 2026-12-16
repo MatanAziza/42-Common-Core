@@ -1,11 +1,4 @@
-use crate::push_print;
-use crate::push_status;
-use crate::queue::*;
-use crate::read_server::*;
-use crate::user_input::user_input;
-use std::io::Write;
-use std::net::TcpStream;
-use std::sync::Arc;
+use crate::commands::*;
 
 pub fn chat(
     stream: &mut TcpStream,
@@ -48,7 +41,7 @@ pub fn chat(
     {
         return Err("Lost connection with the server\n".to_string());
     }
-    let result = read_queue(queue).unwrap();
+    let result = wait_queue(queue).unwrap();
     if result.is_empty() {
         return Err("Lost connection with the server\n".to_string());
     }

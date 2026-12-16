@@ -1,11 +1,4 @@
-use crate::push_print;
-use crate::queue::*;
-use crate::read_server::*;
-use crate::user_input::push_status;
-use crate::user_input::user_input;
-use std::io::Write;
-use std::net::TcpStream;
-use std::sync::Arc;
+use crate::commands::*;
 
 pub fn group_invite(
     stream: &mut TcpStream,
@@ -43,7 +36,7 @@ pub fn group_invite(
     }
     // TODO: Ask Anna to remove group name from command, server should check the player group
     // automatically
-    let result = read_queue(queue).unwrap();
+    let result = wait_queue(queue).unwrap();
     if result.is_empty() {
         return Err("Lost connection with the server\n".to_string());
     }

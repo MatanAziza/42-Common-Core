@@ -1,11 +1,4 @@
-use crate::queue::*;
-use crate::read_server::read_queue;
-use serde::{Deserialize, Serialize};
-use serde_json::from_str;
-use std::collections::HashMap;
-use std::io::Write;
-use std::net::TcpStream;
-use std::sync::Arc;
+use crate::commands::*;
 
 #[derive(Debug, Deserialize, Serialize)]
 struct Room {
@@ -27,7 +20,7 @@ pub fn look(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String,
     if stream.write_all("LOOK\r\n".as_bytes()).is_err() {
         return Err("Lost connection with the server\n".to_string());
     }
-    let result = read_queue(queue).unwrap();
+    let result = wait_queue(queue).unwrap();
     if result.is_empty() {
         return Err("Lost connection with the server\n".to_string());
     }

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use crate::commands::*;
 
 pub fn create_help() -> HashMap<String, String> {
     let mut help: HashMap<String, String> = HashMap::new();

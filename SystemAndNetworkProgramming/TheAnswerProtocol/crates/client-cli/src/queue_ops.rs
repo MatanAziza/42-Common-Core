@@ -1,10 +1,12 @@
-use crate::queue::*;
-use std::io::{BufReader, prelude::*};
-use std::net::TcpStream;
-use std::sync::Arc;
+use std::{
+    io::{BufRead, BufReader},
+    net::TcpStream,
+    sync::Arc,
+};
 
-pub fn read_server(stream: &TcpStream) -> Result<String, String> {
-    let mut buf = BufReader::new(stream.try_clone().unwrap());
+use crate::threads::ResponseQueue;
+
+pub fn receive_server(buf: &mut BufReader<TcpStream>) -> Result<String, String> {
     let mut response = String::new();
 
     match buf.read_line(&mut response) {
@@ -13,9 +15,16 @@ pub fn read_server(stream: &TcpStream) -> Result<String, String> {
     }
 }
 
-pub fn special_check_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
+pub fn check_status(queue: Arc<ResponseQueue>) -> Result<String, String> {
     let status = queue.status.lock().unwrap();
     Ok(status.clone().to_string())
+}
+
+pub fn push_status(status: String, print_queue: Arc<ResponseQueue>) {
+    let mut stat = print_queue.status.lock().unwrap();
+    stat.clear();
+    stat.push_str(status.as_str());
+    print_queue.available.notify_one();
 }
 
 pub fn check_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
@@ -27,7 +36,7 @@ pub fn check_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
     // println!("{result:?}");
     result
 }
-pub fn read_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
+pub fn wait_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
     let mut q = queue.queue.lock().unwrap();
     while q.is_empty() {
         q = queue
@@ -36,4 +45,10 @@ pub fn read_queue(queue: Arc<ResponseQueue>) -> Result<String, String> {
             .map_err(|_| "Mutex poisened".to_string())?;
     }
     q.pop_front().ok_or("No response".to_string())
+}
+
+pub fn push_print(string: String, print_queue: Arc<ResponseQueue>) {
+    let mut pr_queue = print_queue.queue.lock().unwrap();
+    pr_queue.push_back(string);
+    print_queue.available.notify_one();
 }

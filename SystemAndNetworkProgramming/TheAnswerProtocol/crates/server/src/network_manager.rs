@@ -320,6 +320,7 @@ impl NetworkManager {
                     }
 
                     writer.write_all(&packet).map_err(ServerError::Network)?;
+                    println!("MESSAGE WRITEN");
                 },
                 Err(_) => return Ok(()),
             }

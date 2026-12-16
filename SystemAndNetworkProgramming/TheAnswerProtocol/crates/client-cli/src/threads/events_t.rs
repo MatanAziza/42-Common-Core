@@ -1,10 +1,7 @@
-use crate::queue::*;
-use crate::read_server::read_queue;
-use crate::user_input::push_print;
-use serde_json::Value;
-use serde_json::from_str;
-use std::collections::HashMap;
-use std::sync::Arc;
+use serde_json::{Value, from_str};
+use std::{collections::HashMap, sync::Arc};
+
+use crate::{queue_ops::wait_queue, threads::ResponseQueue, queue_ops::push_print};
 
 fn split_type_data(event: String) -> (String, String) {
     let mut index = event.len();
@@ -47,7 +44,7 @@ fn match_event(event: String) -> String {
         "ROOM CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
-                "[{}] {}: {}\n",
+                "\r[{}] {}: {}\n",
                 info["id_room"].as_str().unwrap(),
                 info["player"].as_str().unwrap(),
                 info["message"].as_str().unwrap()
@@ -56,7 +53,7 @@ fn match_event(event: String) -> String {
         "GLOBAL CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
-                "[World] {}: {}\n",
+                "\r[World] {}: {}\n",
                 info["player"].as_str().unwrap(),
                 info["message"].as_str().unwrap()
             ));
@@ -86,13 +83,13 @@ fn match_event(event: String) -> String {
         "GROUP CHAT" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             result.push_str(&format!(
-                "[{}] {}: {}\n",
+                "\r[{}] {}: {}\n",
                 info["group_name"].as_str().unwrap(),
                 info["player"].as_str().unwrap(),
                 info["message"].as_str().unwrap()
             ));
         }
-        "STATS " => {
+        "STATS" => {
             let info: HashMap<String, Value> = from_str(e_data).unwrap();
             let (count, player) = (&info["count"], &info["player"]);
             result.push_str(&format!("{player} has connected. Player count: {count}\n"))
@@ -106,17 +103,11 @@ fn match_event(event: String) -> String {
 pub fn events(queue: Arc<ResponseQueue>, print_queue: Arc<ResponseQueue>) {
     // use std::{thread::sleep, time};
     loop {
-        // sleep(time::Duration::from_secs(500));
-        // let result =
-        //     match_event(r#"EVT GLOBAL CHAT {"player":"Mat", "message": "Hello guys"}"#.to_string());
-        // push_print(result, print_queue.clone());
-        let result = read_queue(Arc::clone(&queue)).unwrap();
+        let result = wait_queue(Arc::clone(&queue)).unwrap();
         if result.is_empty() {
             break;
         }
         let event = match_event(result);
-        // println!("event: {event}");
         push_print(format!("\r[EVENT] {event}"), Arc::clone(&print_queue));
-        // push_print(match_event(result), Arc::clone(&print_queue));
     }
 }

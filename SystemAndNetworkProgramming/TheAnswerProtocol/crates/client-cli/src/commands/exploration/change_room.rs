@@ -1,10 +1,10 @@
-use crate::push_print;
-use crate::queue::*;
-use crate::read_server::*;
-use crate::user_input::*;
-use std::io::Write;
-use std::net::TcpStream;
-use std::sync::Arc;
+use crate::commands::*;
+
+use crate::{
+    queue_ops::{push_print, push_status, wait_queue},
+    threads::ResponseQueue,
+    user_input::user_input,
+};
 
 pub fn change_room(
     stream: &mut TcpStream,
@@ -32,7 +32,7 @@ pub fn change_room(
     {
         return Err("Lost connection with the server\n".to_string());
     }
-    let result = read_queue(queue).unwrap();
+    let result = wait_queue(queue).unwrap();
     if result.is_empty() {
         return Err("Lost connection with the server\n".to_string());
     }
