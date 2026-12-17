@@ -13,6 +13,7 @@ use crossterm::{
 };
 
 use crate::{
+    colors::Attributes::Reset,
     queue_ops::{check_queue, check_status},
     threads::ResponseQueue,
 };
@@ -139,6 +140,13 @@ pub fn input_thread(
                 }
                 Some(Err(_)) => {}
                 None => {
+                    if let Ok(status) = check_status(print_queue.clone())
+                        && !status.is_empty()
+                    {
+                        let mut input_queue = com_input_queue.queue.lock().unwrap();
+                        input_queue.push_back("".to_string());
+                        com_input_queue.available.notify_one();
+                    }
                     let mut input_queue = com_input_queue.queue.lock().unwrap();
                     input_queue.push_back("quit\r".to_string());
                     com_input_queue.available.notify_one();
@@ -178,7 +186,8 @@ pub fn input_thread(
             MoveToColumn(0),
             Clear(ClearType::CurrentLine),
             Print(status_str.clone()),
-            Print("\u{1b}[6;97m> \u{1b}[0;97m"),
+            Print("\u{1b}[6;97m> "),
+            Print(Reset),
             Print(before),
             SetAttribute(Attribute::Reverse),
             Print(at),

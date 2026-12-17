@@ -14,9 +14,13 @@ pub fn take(
     );
     user_input(&mut item_name, Arc::clone(&input_queue));
     if item_name.contains(" ") {
-        return Ok("[ERROR] The item name can't contain spaces\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] The item name can't contain spaces{Reset}\n"
+        ));
     } else if item_name.is_empty() {
-        return Ok("[ERROR] The item name can't be empty\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] The item name can't be empty{Reset}\n"
+        ));
     }
     if stream
         .write_all(format!("TAKE {item_name}\n").as_bytes())
@@ -29,7 +33,7 @@ pub fn take(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 404") {
-        return Ok("[ERROR] This item doesn't exist!\n".to_string());
+        return Ok(format!("{Red}[ERROR] This item doesn't exist!{Reset}\n"));
     }
     let (_ok, info) = result.split_once('=').unwrap();
     Ok(format!("You picked '{}'!\n", info.trim()).to_string())

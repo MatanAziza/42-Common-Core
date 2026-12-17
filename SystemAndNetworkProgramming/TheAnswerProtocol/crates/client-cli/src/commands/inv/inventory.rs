@@ -22,7 +22,7 @@ pub fn inventory(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<St
         items.push_str(&format!("\r\n- {item}"));
     }
     if items.is_empty() {
-        items.push_str("\r\n\u{1b}[3;97ma fly gets out of your wallet\u{1b}[0;97m\n");
+        items.push_str(format!("\r\n{Italic}a fly gets out of your wallet{Reset}\n").as_str());
     }
     Ok(format!("Inventory:{items}\r\n").to_string())
 }

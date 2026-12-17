@@ -24,7 +24,11 @@ pub fn change_room(
         "s" | "south" => "South".to_string(),
         "e" | "east" => "East".to_string(),
         "w" | "west" => "West".to_string(),
-        _ => return Ok("[ERROR] Not a valid direction. Try again!\n".to_string()),
+        _ => {
+            return Ok(format!(
+                "{Red}[ERROR] Not a valid direction. Try again!{Reset}\n"
+            ));
+        }
     };
     if stream
         .write_all(format!("MOVE {dir}\n").as_bytes())
@@ -37,7 +41,9 @@ pub fn change_room(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 301") {
-        return Ok("The direction you moved to has no exits. Try again!\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] The direction you moved to has no exits. Try again!{Reset}\n"
+        ));
     }
     let (_ok, info) = result.split_once('=').unwrap();
     Ok(format!("You moved into the {}\n", info.trim()).to_string())

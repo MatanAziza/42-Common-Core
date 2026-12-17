@@ -1,7 +1,8 @@
+use crate::threads::*;
 use serde_json::{Value, from_str};
 use std::{collections::HashMap, sync::Arc};
 
-use crate::{queue_ops::wait_queue, threads::ResponseQueue, queue_ops::push_print};
+use crate::{queue_ops::push_print, queue_ops::wait_queue, threads::ResponseQueue};
 
 fn split_type_data(event: String) -> (String, String) {
     let mut index = event.len();
@@ -108,6 +109,9 @@ pub fn events(queue: Arc<ResponseQueue>, print_queue: Arc<ResponseQueue>) {
             break;
         }
         let event = match_event(result);
-        push_print(format!("\r[EVENT] {event}"), Arc::clone(&print_queue));
+        push_print(
+            format!("\r{}[EVENT]{Reset} {event}", Bold + Yellow),
+            Arc::clone(&print_queue),
+        );
     }
 }

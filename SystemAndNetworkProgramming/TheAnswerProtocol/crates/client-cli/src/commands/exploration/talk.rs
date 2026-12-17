@@ -14,9 +14,11 @@ pub fn talk(
     );
     user_input(&mut npc_name, Arc::clone(&input_queue));
     if npc_name.contains(" ") {
-        return Ok("[ERROR] The NPC name can't contain spaces\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] The NPC name can't contain spaces{Reset}\n"
+        ));
     } else if npc_name.is_empty() {
-        return Ok("[ERROR] The NPC name can't be empty\n".to_string());
+        return Ok(format!("{Red}[ERROR] The NPC name can't be empty{Reset}\n"));
     }
     if stream
         .write_all(format!("TALK {npc_name}\n").as_bytes())
@@ -29,7 +31,9 @@ pub fn talk(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 404") {
-        return Ok("[ERROR] There is no such NPC in this room!\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] There is no such NPC in this room!{Reset}\n"
+        ));
     }
     let (_ok, info) = result.split_once(' ').unwrap();
     Ok(format!("{}: {}\n", npc_name, info.trim()).to_string())

@@ -19,6 +19,6 @@ pub fn dispatcher(
         "invite" => group_invite(stream, queue, input_queue, print_queue),
         "join" => group_join(stream, queue, input_queue, print_queue),
         "leave" => group_leave(stream, queue, input_queue, print_queue),
-        _ => Ok("Wrong command. Try again!\n".to_string()),
+        _ => Ok(format!("{Red}[ERROR] Wrong command. Try again!{Reset}\n")),
     }
 }

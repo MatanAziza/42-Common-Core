@@ -16,16 +16,16 @@ pub fn chat(
     scope = scope.to_uppercase();
     let mut message: String = match scope.as_str() {
         "GLOBAL" | "ROOM" | "GROUP" => String::new(),
-        _ => return Ok("[ERROR] Wrong scope format.\n".to_string()),
+        _ => return Ok(format!("{Red}[ERROR] Wrong scope format.{Reset}\n")),
     };
     push_status(format!("{} Chat", scope.capitalize()), print_queue.clone());
     push_print("What's your message ?\n".to_string(), print_queue.clone());
     user_input(&mut message, Arc::clone(&input_queue));
     if message.len() > 128 {
-        return Ok("[ERROR] Message too long.\n".to_string());
+        return Ok(format!("{Red}[ERROR] Message too long.{Reset}\n"));
     }
     if message.is_empty() {
-        return Ok("[ERROR] Empty message.\n".to_string());
+        return Ok(format!("{Red}[ERROR] Empty message.{Reset}\n"));
     }
     if stream
         .write_all(format!("CHAT {scope} {message}\r\n").as_bytes())

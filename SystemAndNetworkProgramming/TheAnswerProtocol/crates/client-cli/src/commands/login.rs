@@ -3,21 +3,21 @@ use crate::commands::*;
 fn check_username(name: &mut String, print_queue: Arc<ResponseQueue>) -> Result<(), ()> {
     if name.contains(" ") {
         push_print(
-            "[ERROR] Your username can't contain spaces\n".to_string(),
+            format!("{Red}[ERROR] Your username can't contain spaces{Reset}\n"),
             print_queue.clone(),
         );
         name.clear();
         return Err(());
     } else if name.is_empty() {
         push_print(
-            "[ERROR] You can't use an empty username!\n".to_string(),
+            format!("{Red}[ERROR] You can't use an empty username!{Reset}\n"),
             print_queue.clone(),
         );
         name.clear();
         return Err(());
     } else if name.len() > 20 {
         push_print(
-            "[ERROR] You can't use a username longer than 20 characters!\n".to_string(),
+            format!("{Red}[ERROR] You can't use a username longer than 20 characters!{Reset}\n"),
             print_queue,
         );
         name.clear();
@@ -50,7 +50,9 @@ pub fn login(
         }
         if s.trim() != "connect" {
             push_print(
-                "You can't type any other command while you're not connected\n".to_string(),
+                format!(
+                    "{Red}[ERROR] You can't type any other command while you're not connected{Reset}\n"
+                ),
                 print_queue.clone(),
             );
             s.clear();
@@ -81,7 +83,7 @@ pub fn login(
         let result = wait_queue(queue.clone()).unwrap();
         if result.starts_with("ERR 201") {
             push_print(
-                "[ERROR] Someone is already using that username.\n".to_string(),
+                format!("{Red}[ERROR] Someone is already using that username.{Reset}\n"),
                 print_queue.clone(),
             );
             name.clear();

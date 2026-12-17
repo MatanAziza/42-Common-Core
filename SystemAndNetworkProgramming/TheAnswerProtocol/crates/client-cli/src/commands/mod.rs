@@ -22,7 +22,7 @@ pub use std::{io::Write, net::TcpStream, sync::Arc};
 pub use who::who;
 
 pub use crate::{
-    colors::{Attributes::*, Colors::*},
+    colors::{Attributes::*, Colors, Colors::*},
     queue_ops::{push_print, push_status, wait_queue},
     threads::ResponseQueue,
     user_input::user_input,

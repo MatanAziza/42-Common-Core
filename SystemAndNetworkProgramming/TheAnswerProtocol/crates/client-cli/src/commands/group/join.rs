@@ -15,9 +15,11 @@ pub fn group_join(
     );
     user_input(&mut group_name, Arc::clone(&input_queue));
     if group_name.is_empty() {
-        return Ok("[ERROR] Empty group name.\n".to_string());
+        return Ok(format!("{Red}[ERROR] Empty group name.{Reset}\n"));
     } else if group_name.contains(" ") {
-        return Ok("[ERROR] A group name can't contain spaces.\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] A group name can't contain spaces.{Reset}\n"
+        ));
     }
     push_print("Are you sure ? [y/n] \n".to_string(), print_queue.clone());
     user_input(&mut check, Arc::clone(&input_queue));
@@ -25,7 +27,7 @@ pub fn group_join(
         "y" | "yes" | "" => {}
         "n" | "no" => return group_join(stream, queue, input_queue, print_queue),
         _ => {
-            return Ok("Unknown command. try again.\n".to_string());
+            return Ok(format!("{Red}[ERROR] Unknown command. try again.{Reset}\n"));
         }
     }
     if stream
@@ -39,9 +41,13 @@ pub fn group_join(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 404") {
-        return Ok("[ERROR] You can't join this group, it doesn't exist!\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] You can't join this group, it doesn't exist!{Reset}\n"
+        ));
     } else if result.starts_with("ERR 402") {
-        return Ok("[ERROR] You can't join this group, you already are in one!\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] You can't join this group, you already are in one!{Reset}\n"
+        ));
     }
     let (_ok, info) = result.split_once('=').unwrap();
     Ok(format!("You joined {}!\n", info.trim()).to_string())

@@ -15,9 +15,11 @@ pub fn group_invite(
     );
     user_input(&mut player_name, Arc::clone(&input_queue));
     if player_name.is_empty() {
-        return Ok("[ERROR] Empty nametag.\n".to_string());
+        return Ok(format!("{Red}[ERROR] Empty nametag.{Reset}\n"));
     } else if player_name.contains(" ") {
-        return Ok("[ERROR] A player nametag can't contain spaces.\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] A player nametag can't contain spaces.{Reset}\n"
+        ));
     }
     push_print("Are you sure ? [y/n] \n".to_string(), print_queue.clone());
     user_input(&mut check, Arc::clone(&input_queue));
@@ -25,7 +27,7 @@ pub fn group_invite(
         "y" | "yes" | "" => {}
         "n" | "no" => return group_invite(stream, queue, input_queue, print_queue),
         _ => {
-            return Ok("Unknown command. try again.\n".to_string());
+            return Ok(format!("{Red}[ERROR] Unknown command. try again.{Reset}\n"));
         }
     }
     if stream
@@ -41,15 +43,17 @@ pub fn group_invite(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 401") {
-        return Ok(
-            "[ERROR] You can't invite someone, you don't belong to any group!\n".to_string(),
-        );
+        return Ok(format!(
+            "{Red}[ERROR] You can't invite someone, you don't belong to any group!{Reset}\n"
+        ));
     } else if result.starts_with("ERR 402") {
-        return Ok(
-            "[ERROR] You can't invite {player_name}, they're already in a group!\n".to_string(),
-        );
+        return Ok(format!(
+            "{Red}[ERROR] You can't invite {player_name}, they're already in a group!{Reset}\n"
+        ));
     } else if result.starts_with("ERR 404") {
-        return Ok("[ERROR] This player doesn't exists. Try another player!\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] This player doesn't exists. Try another player!{Reset}\n"
+        ));
     }
     Ok(format!("You invited {player_name} to your group\n").to_string())
 }

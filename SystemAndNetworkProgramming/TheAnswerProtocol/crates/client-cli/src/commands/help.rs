@@ -64,7 +64,10 @@ pub fn help(dic: &mut HashMap<String, String>) -> Result<String, String> {
     let mut help = String::new();
     let mut commands: Vec<String> = Vec::new();
     for (k, v) in dic {
-        commands.push(format!("\u{1b}[1;91m{}\u{1b}[0;97m:\r\n- {}\r\n", k, v));
+        commands.push(format!(
+            "{}{k}{Reset}:\r\n- {Italic}{v}{Reset}\r\n",
+            Bold + Red
+        ));
     }
     commands.sort();
     for command in commands {

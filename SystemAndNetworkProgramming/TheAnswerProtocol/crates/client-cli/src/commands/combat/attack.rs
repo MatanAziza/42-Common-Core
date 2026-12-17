@@ -16,9 +16,11 @@ pub fn attack(
         );
         user_input(&mut npc_name, Arc::clone(&input_queue));
         if npc_name.contains(" ") {
-            return Ok("[ERROR] The NPC name can't contain spaces\n".to_string());
+            return Ok(format!(
+                "{Red}[ERROR] The NPC name can't contain spaces{Reset}\n"
+            ));
         } else if npc_name.is_empty() {
-            return Ok("[ERROR] The NPC name can't be empty\n".to_string());
+            return Ok(format!("{Red}[ERROR] The NPC name can't be empty{Reset}\n"));
         }
         target_npc.push_str(npc_name.as_str());
     } else {
@@ -36,21 +38,41 @@ pub fn attack(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 404") {
-        return Ok("[ERROR] There is no such NPC in this room!\r\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] There is no such NPC in this room!\r{Reset}\n"
+        ));
     } else if result.starts_with("ERR 405") {
-        return Ok("[ERROR] The NPC you want to attack is not hostile!\r\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] The NPC you want to attack is not hostile!\r{Reset}\n"
+        ));
     }
     let (_ok, info) = result.split_once(' ').unwrap();
     let data: HashMap<String, Value> = from_str(info).unwrap();
     let mut string = String::new();
-    string.push_str(&format!("Your HP: {}\r\n", data["player_hp"]));
+    let hp = data["player_hp"].as_i64().unwrap();
+    let color: Colors = if hp > 75 {
+        Green
+    } else if hp > 30 {
+        Yellow
+    } else {
+        Red
+    };
+    string.push_str(&format!("Your HP: {color}{hp}{Reset}\r\n"));
     string.push_str(&format!(
-        "Damage inflicted this round: {}\r\n",
+        "Damage inflicted this round: {Red}{}{Reset}\r\n",
         data["damage"]
     ));
-    string.push_str(&format!("{}'s HP: {}\r\n", npc_name, data["npc_hp"]));
+    let hp = data["npc_hp"].as_i64().unwrap();
+    let color: Colors = if hp > 75 {
+        Green
+    } else if hp > 30 {
+        Yellow
+    } else {
+        Red
+    };
+    string.push_str(&format!("{npc_name}'s HP: {color}{hp}{Reset}\r\n"));
     string.push_str(&format!(
-        "{}'s next turn is '{}'\r\nWhat will you do ? Attack | Defend | Flee\r\n",
+        "{}'s next turn is '{}'\r\nWhat will you do ? {Red}Attack{Reset} | {Blue}Defend{Reset} | {Yellow}Flee{Reset}\r\n",
         npc_name,
         data["next_turn"].to_string().trim_matches('"')
     ));

@@ -13,7 +13,7 @@ pub fn group_leave(
     match check.to_lowercase().as_str() {
         "y" | "yes" | "" => {}
         "n" | "no" => return Ok("".to_string()),
-        _ => return Ok("Unknown command. try again.\n".to_string()),
+        _ => return Ok(format!("{Red}[ERROR] Unknown command. try again.{Reset}\n")),
     }
     if stream.write_all("GROUP LEAVE\n".as_bytes()).is_err() {
         return Err("Lost connection with the server\n".to_string());
@@ -23,7 +23,9 @@ pub fn group_leave(
         return Err("Lost connection with the server\n".to_string());
     }
     if result.starts_with("ERR 401") {
-        return Ok("[ERROR] You can't leave: you don't belong to any group!\n".to_string());
+        return Ok(format!(
+            "{Red}[ERROR] You can't leave: you don't belong to any group!{Reset}\n"
+        ));
     }
     Ok("You left your group!\n".to_string())
 }
