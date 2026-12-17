@@ -197,7 +197,6 @@ pub fn input_thread(
     //     Print(&history[history.len() - 1]),
     // )?;
     stdoutt.flush()?;
-    let r = disable_raw_mode();
-    println!("\r");
-    r
+    queue!(stdoutt, Print("\r\n"))?;
+    disable_raw_mode()
 }

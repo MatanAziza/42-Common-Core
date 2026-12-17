@@ -133,7 +133,10 @@ pub fn match_command(
         match result {
             Ok(message) => {
                 if string.trim() == "quit" {
-                    return Ok(message);
+                    match message.is_empty() {
+                        true => {}
+                        false => return Ok(message),
+                    }
                 }
                 if !message.trim().is_empty() {
                     push_print(message, Arc::clone(&print_queue));

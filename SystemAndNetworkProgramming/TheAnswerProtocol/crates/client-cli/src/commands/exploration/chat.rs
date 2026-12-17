@@ -18,15 +18,7 @@ pub fn chat(
         "GLOBAL" | "ROOM" | "GROUP" => String::new(),
         _ => return Ok("[ERROR] Wrong scope format.\n".to_string()),
     };
-    let mut capped: String = String::new();
-    for c in scope.to_lowercase().chars() {
-        if capped.is_empty() {
-            capped.push(c.to_ascii_uppercase());
-        } else {
-            capped.push(c);
-        }
-    }
-    push_status(format!("{} Chat", capped), print_queue.clone());
+    push_status(format!("{} Chat", scope.capitalize()), print_queue.clone());
     push_print("What's your message ?\n".to_string(), print_queue.clone());
     user_input(&mut message, Arc::clone(&input_queue));
     if message.len() > 128 {

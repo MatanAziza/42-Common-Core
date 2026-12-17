@@ -1,7 +1,10 @@
+mod colors;
 mod commands;
 mod queue_ops;
 mod threads;
 mod user_input;
+pub mod utils;
+pub use utils::Capitalize;
 // use crate::commands::*;
 use crate::queue_ops::*;
 use crate::threads::*;

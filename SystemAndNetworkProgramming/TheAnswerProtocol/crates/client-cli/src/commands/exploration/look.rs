@@ -29,7 +29,7 @@ pub fn look(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String,
 
     let mut exits = String::new();
     for (k, v) in &data.room.exits {
-        exits.push_str(&format!("\r\n- {k}: {v}"));
+        exits.push_str(&format!("\r\n- {}: {v}", k.capitalize()));
     }
     let mut players = String::new();
     for player in &data.players {
@@ -45,7 +45,7 @@ pub fn look(stream: &mut TcpStream, queue: Arc<ResponseQueue>) -> Result<String,
     }
     let (name, desc) = (data.room.name, data.room.description);
     Ok(format!(
-        "{name}:\r\n{desc}\r\n\nExits:{exits}\r\n\nPlayers:{players}\r\n\nItems:{items}\r\n\nNPCs:{npcs}\r
-        "
+        "{}{name}{Reset}:\r\n{Italic}{desc}{Reset}\r\n\nExits:{exits}\r\n\nPlayers:{players}\r\n\nItems:{items}\r\n\nNPCs:{npcs}\r",
+        Bold + Yellow,
     ))
 }
